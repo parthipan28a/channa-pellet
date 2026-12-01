@@ -19,7 +19,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const user = getUserFromRequest(req);
     if (!user || user.role !== "admin") {
-      // allow fallback for local demo admin if requested
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     const { id } = await params;

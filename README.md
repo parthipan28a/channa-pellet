@@ -1,106 +1,83 @@
-# CHANNA PELLET — Premium Fish Food E-Commerce Platform
+# CHANNA PELLET — Full-Stack Aquatic E-Commerce Platform
 
-A complete, full-stack aquatic e-commerce web application built for the **CHANNA PELLET** brand (100g net weight fish food pouch) designed specifically for snakehead (*Channa*) species keepers.
-
----
-
-## 🐟 Brand & Tech Overview
-
-- **Brand:** CHANNA PELLET
-- **Flagship Product:** Channa Pellet (100g Resealable Moisture-Lock Pouch)
-- **Theme:** Modern Aquatic Dark Theme (Deep Ocean Navy `#050B14`, Cyan/Aqua Neon `#00E5FF`, Metallic Gold `#F59E0B`, White Typography)
-- **Frontend:** Next.js (App Router), React 19, Tailwind CSS, Lucide Icons
-- **Backend:** Next.js Route Handlers (RESTful API), Node.js, Server-Side Validation
-- **Database:** MongoDB & Mongoose (with seamless in-memory fallback for immediate zero-config testing)
-- **Security:** bcrypt password hashing, JWT authentication cookies, Admin route guards
+A full-stack e-commerce web application built for **CHANNA PELLET** (100g moisture-lock fish food pouch) formulated specifically for snakehead (*Channa*) species keepers.
 
 ---
 
-## 🚀 Quick Start (Running Locally)
+## Tech Stack
 
-### 1. Requirements
-- Node.js `v18.0.0` or higher (tested on Node `v24.17.0`)
-- npm `v9+`
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons
+- **Backend:** Next.js Route Handlers (Node.js runtime), server-side price/stock validation
+- **Database:** MongoDB & Mongoose (`Users`, `Products`, `Orders`, `Notifications`, `Reviews`, `Newsletters`) with graceful in-memory fallback for local dev
+- **Authentication & Security:** `bcryptjs` password hashing, `jsonwebtoken` HTTP-only cookie auth (`auth_token`), role-based admin guards on all admin/order endpoints
+- **Notifications:** Real-time Admin Dashboard notification bell (10s polling + optional sound alert) + Resend email integration for admin & customer order emails
+- **Hosting & CI/CD:** GitHub (`main` branch) → Vercel automatic deployments
 
-### 2. Installation
-```bash
-cd C:\Users\parth\.gemini\antigravity\scratch\channa-pellet
+---
+
+## Project Location & Quick Start
+
+```powershell
+cd C:\Users\parth\Documents\Projects\channa-pellet
 npm install
-```
-
-### 3. Run Development Server
-```bash
 npm run dev
 ```
-Open **[http://localhost:3000](http://localhost:3000)** in your browser.
+
+Open **[http://localhost:3000](http://localhost:3000)**.
 
 ---
 
-## 🔑 Default Administrator Credentials
+## Environment Variables (`.env.local` / Vercel)
 
-When the website boots up, an administrator account is automatically active:
+Copy `.env.example` to `.env.local` for local development, and configure the same keys in **Vercel → Project Settings → Environment Variables**:
 
-- **Email:** `admin@channapellet.com`
-- **Password:** `Admin@ChannaPellet2026!`
-- **Admin Portal URL:** `http://localhost:3000/admin`
-
-*(You can also use the one-click "Fill Admin" button on `/login` to auto-populate these credentials)*
-
----
-
-## ⚙️ Environment Variables Setup
-
-Copy `.env.example` to `.env.local`:
-
-```bash
-cp .env.example .env.local
-```
-
-### Key Variables:
-
-| Variable | Description | Default |
+| Variable | Description | Default / Example |
 |---|---|---|
-| `MONGODB_URI` | MongoDB Connection String | `mongodb://localhost:27017/channa_pellet` |
-| `JWT_SECRET` | Secret key for JWT session tokens | `channa_pellet_super_secret_jwt_key_2026_aquatic_nutrition` |
-| `ADMIN_EMAIL` | Admin account email | `admin@channapellet.com` |
-| `ADMIN_PASSWORD` | Admin account password | `Admin@ChannaPellet2026!` |
-| `NEXT_PUBLIC_DEFAULT_PRODUCT_PRICE` | Default product price in ₹ | `299` |
-| `RAZORPAY_KEY_ID` | Optional online payment gateway key | *(leave empty if not configured)* |
-| `STRIPE_PUBLIC_KEY` | Optional Stripe public key | *(leave empty if not configured)* |
-
-> **Graceful Database Fallback:**
-> If MongoDB is not running or the connection fails, the application automatically switches to its high-performance in-memory data store. The homepage, product catalog, cart drawer, checkout, and admin dashboard work 100% out of the box without crashing. Once MongoDB credentials are supplied, it seamlessly persists data to MongoDB!
-
----
-
-## 📸 Product Image Placement
-
-The application includes high-definition vector graphics for the packaging pouch, rear specifications label, and uniform pellets.
-
-To use your own uploaded packaging photo:
-1. Place your image file in:
-   ```
-   C:\Users\parth\.gemini\antigravity\scratch\channa-pellet\public\images\channa-pellet-100g.png
-   ```
-2. Update the image reference in `lib/store.ts` or through the **Admin Dashboard** (`/admin/products`).
+| `MONGODB_URI` | MongoDB Atlas (production) or local URI | `mongodb+srv://...` |
+| `JWT_SECRET` | Secret key for signing session cookies | *(strong random string)* |
+| `ADMIN_EMAIL` | Default admin login email | `admin@channapellet.com` |
+| `ADMIN_PASSWORD` | Default admin login password | `Admin@ChannaPellet2026!` |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL (used in metadata & email links) | `https://your-app.vercel.app` |
+| `NEXT_PUBLIC_STORE_CURRENCY` | Store currency symbol | `₹` |
+| `NEXT_PUBLIC_DEFAULT_PRODUCT_PRICE` | Default product price | `299` |
+| `RESEND_API_KEY` | Resend API key for order emails | *(optional; required for live emails)* |
+| `EMAIL_FROM` | Verified sender address in Resend | `CHANNA PELLET <onboarding@resend.dev>` |
+| `ADMIN_NOTIFICATION_EMAIL` | Admin email to receive new order alerts | `admin@channapellet.com` |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Optional Razorpay credentials | *(leave empty until configured)* |
 
 ---
 
-## 🧭 Page Routes
+## Database Structure
 
-- `/` — Homepage (Hero, Featured 100g Product, Benefits, Feeding Guide, Reviews, FAQ, Newsletter)
-- `/shop` — Product catalog
-- `/product/channa-pellet` — Detailed product page (Gallery, 100g Specs, Feeding instructions, Add to Cart)
-- `/cart` — Full shopping cart with shipping calculator
-- `/checkout` — Checkout page with COD and address validation
-- `/checkout/success/[id]` — Order confirmation
-- `/login` & `/register` — Customer & Admin authentication
-- `/account` & `/account/orders` — User profile & order history
-- `/about` — Brand story & snakehead dietary mission
-- `/benefits` — Nutritional benefits overview
-- `/faq` — Frequently asked questions
-- `/contact` — Contact support form
-- `/admin` — Admin Overview (Sales metrics, orders, stock)
-- `/admin/products` — Price and stock editor
-- `/admin/orders` — Order status updates (Pending, Confirmed, Shipped, Delivered)
-- `/admin/users` — Registered users list
+- **Users (`models/User.ts`):** `name`, `email`, `password` (bcrypt hashed), `role` (`user` | `admin`), `phone`
+- **Products (`models/Product.ts`):** `name`, `slug`, `price`, `originalPrice`, `weight`, `category`, `stock`, `image`, `specifications`, `feedingInstructions`, `benefits`, `isActive`
+- **Orders (`models/Order.ts`):** `orderNumber`, `user`, `customer` (name, email, phone, address, city, state, pincode), `products[]`, `quantities`, `subtotal`, `shipping`, `total` (computed server-side), `paymentMethod`, `paymentStatus`, `orderStatus`
+- **Notifications (`models/Notification.ts`):** `type`, `orderId`, `orderNumber`, `title`, `message`, `customerName`, `amount`, `isRead`, `emailStatus` (`sent` | `failed` | `skipped_unconfigured`), `emailError`
+
+---
+
+## API Endpoints
+
+- `GET / POST /api/products` — List products / Create product (Admin only)
+- `GET / PUT / DELETE /api/products/[id]` — Get product / Update or Delete product (Admin only)
+- `GET / POST /api/orders` — List user's own orders (or all orders for Admin) / Create order with server-side totals, stock decrement, notification & email dispatch
+- `GET / PUT /api/orders/[id]` — View order (Owner or Admin) / Update order status (Admin only)
+- `GET / PATCH /api/notifications` — List admin notifications & unread count / Mark all read (Admin only)
+- `PATCH /api/notifications/[id]` — Mark a notification as read (Admin only)
+- `GET /api/admin/stats` — Live revenue, order counts, low-stock count & unread notifications (Admin only)
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+
+---
+
+## How to Edit & Deploy Updates Yourself
+
+1. Open `C:\Users\parth\Documents\Projects\channa-pellet` in **VS Code**.
+2. Edit code, or manage products/prices/stock/orders directly from `/admin` without touching code.
+3. Test locally: `npm run build` and `npm run dev`.
+4. Commit and push to GitHub:
+   ```powershell
+   git add .
+   git commit -m "Describe your update"
+   git push origin main
+   ```
+5. Vercel automatically detects the push to `main`, builds the updated site, and deploys it live. Check build logs anytime in your Vercel Dashboard.

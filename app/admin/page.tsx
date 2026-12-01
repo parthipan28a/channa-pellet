@@ -5,7 +5,7 @@ import {
   getAllOrders,
   getAllUsers,
 } from "@/lib/store";
-import { Package, ShoppingCart, Users, DollarSign, ArrowUpRight } from "lucide-react";
+import { Package, ShoppingCart, Users, DollarSign, ArrowUpRight, AlertTriangle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +16,11 @@ export default async function AdminDashboardPage() {
     getAllUsers(),
   ]);
 
-  const totalSales = orders.reduce((acc: number, ord: any) => acc + (ord.total || 0), 0);
+  const totalSales = orders
+    .filter((ord: any) => ord.orderStatus !== "Cancelled")
+    .reduce((acc: number, ord: any) => acc + (ord.total || 0), 0);
   const pendingOrders = orders.filter((o: any) => o.orderStatus === "Pending" || o.orderStatus === "Confirmed").length;
+  const lowStockProducts = products.filter((p: any) => (p.stock ?? 0) <= 15);
 
   return (
     <div className="space-y-8">
@@ -74,6 +77,22 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Low-Stock Alert */}
+      {lowStockProducts.length > 0 && (
+        <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-amber-300">
+            <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+            <span>
+              <strong>Low Stock Alert:</strong>{" "}
+              {lowStockProducts.map((p: any) => `${p.name} (${p.stock} left)`).join(", ")}
+            </span>
+          </div>
+          <Link href="/admin/products" className="text-xs font-bold text-gold-400 hover:underline">
+            Restock Now →
+          </Link>
+        </div>
+      )}
 
       {/* Recent Orders Overview */}
       <div className="rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 p-6 space-y-4">

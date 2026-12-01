@@ -4,7 +4,9 @@ import User, { IUser } from "@/models/User";
 import Order, { IOrder } from "@/models/Order";
 import Review, { IReview } from "@/models/Review";
 import Newsletter from "@/models/Newsletter";
+import Notification from "@/models/Notification";
 import { hashPassword } from "./auth";
+import { sendOrderEmails } from "./email";
 
 // Initial seed product for CHANNA PELLET 100g
 export const INITIAL_PRODUCTS = [
@@ -104,6 +106,7 @@ interface MemoryStore {
   orders: any[];
   reviews: any[];
   newsletters: string[];
+  notifications: any[];
 }
 
 declare global {
@@ -118,6 +121,7 @@ if (!global.memoryStore) {
     orders: [],
     reviews: [...INITIAL_REVIEWS],
     newsletters: [],
+    notifications: [],
   };
 }
 
@@ -244,28 +248,211 @@ export async function deleteProductById(id: string) {
 }
 
 export async function createNewOrder(orderData: any) {
+  const { isConnected } = await connectToDatabase();
+
+  // Compute prices, quantities, and totals strictly on the server
+  const verifiedItems: any[] = [];
+  let subtotal = 0;
+  let totalQuantities = 0;
+
+  for (const item of orderData.products || []) {
+    const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+    const dbProduct = await getProductBySlugOrId(item.productId || item.slug || "channa-pellet");
+    if (!dbProduct) {
+      throw new Error(`Product not found: ${item.name || item.productId}`);
+    }
+    if (typeof dbProduct.stock === "number" && dbProduct.stock < qty) {
+      throw new Error(`Insufficient stock for ${dbProduct.name} (Available: ${dbProduct.stock})`);
+    }
+
+    const unitPrice = Number(dbProduct.price);
+    subtotal += unitPrice * qty;
+    totalQuantities += qty;
+
+    verifiedItems.push({
+      productId: String(dbProduct._id || dbProduct.slug),
+      name: dbProduct.name,
+      price: unitPrice,
+      quantity: qty,
+      image: dbProduct.image || item.image || "/images/channa-pellet-100g.svg",
+      weight: dbProduct.weight || item.weight || "100g",
+    });
+  }
+
+  if (verifiedItems.length === 0) {
+    throw new Error("Order must include at least one valid product.");
+  }
+
+  const shipping = subtotal >= 500 ? 0 : 60;
+  const total = subtotal + shipping;
   const orderNumber = `CP-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+
   const finalOrder = {
-    ...orderData,
+    user: orderData.user || undefined,
+    customer: orderData.customer,
+    products: verifiedItems,
+    quantities: totalQuantities,
+    subtotal,
+    shipping,
+    total,
     orderNumber,
-    paymentStatus: orderData.paymentMethod === "cod" ? "pending" : "pending",
+    paymentMethod: orderData.paymentMethod === "online" ? "online" : "cod",
+    paymentStatus: "pending",
     orderStatus: "Confirmed",
     createdAt: new Date().toISOString(),
   };
 
-  const { isConnected } = await connectToDatabase();
+  let createdOrder: any = null;
+
   if (isConnected) {
     try {
       const created = await Order.create(finalOrder);
-      return JSON.parse(JSON.stringify(created));
+      createdOrder = JSON.parse(JSON.stringify(created));
+
+      // Decrement stock in MongoDB
+      for (const item of verifiedItems) {
+        if (item.productId.match(/^[0-9a-fA-F]{24}$/)) {
+          await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
+        } else {
+          await Product.findOneAndUpdate({ slug: item.productId }, { $inc: { stock: -item.quantity } });
+        }
+      }
     } catch (e) {
       console.warn("MongoDB create order fallback:", e);
     }
   }
 
-  const memoryOrder = { ...finalOrder, _id: `ord-${Date.now()}` };
-  memStore.orders.unshift(memoryOrder);
-  return memoryOrder;
+  if (!createdOrder) {
+    createdOrder = { ...finalOrder, _id: `ord-${Date.now()}` };
+    memStore.orders.unshift(createdOrder);
+
+    // Decrement stock in memory store
+    for (const item of verifiedItems) {
+      const p = memStore.products.find(
+        (prod) => prod._id === item.productId || prod.slug === item.productId
+      );
+      if (p && typeof p.stock === "number") {
+        p.stock = Math.max(0, p.stock - item.quantity);
+      }
+    }
+  }
+
+  // Send admin & customer emails safely (never fail order creation if email fails)
+  let emailStatus: "sent" | "failed" | "skipped_unconfigured" = "skipped_unconfigured";
+  let emailError = "";
+  try {
+    const emailRes = await sendOrderEmails(createdOrder);
+    emailStatus = emailRes.adminEmail.status;
+    emailError = emailRes.adminEmail.error || "";
+  } catch (err: any) {
+    emailStatus = "failed";
+    emailError = err?.message || "Email dispatch error";
+  }
+
+  // Persist admin notification
+  await createOrderNotification({
+    type: "new_order",
+    orderId: String(createdOrder._id || createdOrder.orderNumber),
+    orderNumber: createdOrder.orderNumber,
+    title: `New Order ${createdOrder.orderNumber}`,
+    message: `${createdOrder.customer?.name || "Customer"} placed an order for ₹${createdOrder.total} (${createdOrder.quantities} item${createdOrder.quantities > 1 ? "s" : ""}).`,
+    customerName: createdOrder.customer?.name,
+    amount: createdOrder.total,
+    isRead: false,
+    emailStatus,
+    emailError,
+  });
+
+  return createdOrder;
+}
+
+export async function getUserOrders(userId?: string, email?: string) {
+  const { isConnected } = await connectToDatabase();
+  const cleanEmail = email?.toLowerCase().trim();
+
+  if (isConnected) {
+    try {
+      const orConditions: any[] = [];
+      if (userId && userId.match(/^[0-9a-fA-F]{24}$/)) {
+        orConditions.push({ user: userId });
+      }
+      if (cleanEmail) {
+        orConditions.push({ "customer.email": cleanEmail });
+      }
+      if (orConditions.length === 0) return [];
+      const orders = await Order.find({ $or: orConditions }).sort({ createdAt: -1 }).lean();
+      return JSON.parse(JSON.stringify(orders));
+    } catch (e) {
+      console.warn("MongoDB getUserOrders fallback:", e);
+    }
+  }
+
+  return memStore.orders.filter(
+    (o) =>
+      (userId && o.user === userId) ||
+      (cleanEmail && o.customer?.email?.toLowerCase().trim() === cleanEmail)
+  );
+}
+
+export async function createOrderNotification(notifData: any) {
+  const { isConnected } = await connectToDatabase();
+  if (isConnected) {
+    try {
+      const created = await Notification.create(notifData);
+      return JSON.parse(JSON.stringify(created));
+    } catch (e) {
+      console.warn("MongoDB notification create fallback:", e);
+    }
+  }
+
+  const memNotif = {
+    ...notifData,
+    _id: `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    createdAt: new Date().toISOString(),
+  };
+  if (!memStore.notifications) memStore.notifications = [];
+  memStore.notifications.unshift(memNotif);
+  return memNotif;
+}
+
+export async function getNotifications() {
+  const { isConnected } = await connectToDatabase();
+  if (isConnected) {
+    try {
+      const list = await Notification.find().sort({ createdAt: -1 }).limit(50).lean();
+      return JSON.parse(JSON.stringify(list));
+    } catch (e) {
+      console.warn("MongoDB getNotifications fallback:", e);
+    }
+  }
+  return [...(memStore.notifications || [])];
+}
+
+export async function markNotificationRead(id: string) {
+  const { isConnected } = await connectToDatabase();
+  if (isConnected) {
+    try {
+      if (id === "all") {
+        await Notification.updateMany({ isRead: false }, { isRead: true });
+        return true;
+      }
+      if (id.match(/^[0-9a-fA-F]{24}$/)) {
+        await Notification.findByIdAndUpdate(id, { isRead: true });
+        return true;
+      }
+    } catch (e) {
+      console.warn("MongoDB markNotificationRead fallback:", e);
+    }
+  }
+
+  if (!memStore.notifications) memStore.notifications = [];
+  if (id === "all") {
+    memStore.notifications.forEach((n) => (n.isRead = true));
+    return true;
+  }
+  const target = memStore.notifications.find((n) => n._id === id);
+  if (target) target.isRead = true;
+  return true;
 }
 
 export async function getAllOrders() {

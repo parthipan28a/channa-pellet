@@ -1,23 +1,41 @@
 import React from "react";
 import Link from "next/link";
-import { getAllOrders } from "@/lib/store";
-import { Package, ArrowLeft } from "lucide-react";
+import { cookies } from "next/headers";
+import { getUserOrders } from "@/lib/store";
+import { verifyToken } from "@/lib/auth";
+import BackButton from "@/components/BackButton";
+import { Package } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AccountOrdersPage() {
-  const orders = await getAllOrders();
+  const cookieStore = await cookies();
+  const token = cookieStore.get("auth_token")?.value;
+  const user = token ? verifyToken(token) : null;
+
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto py-16 px-4 space-y-6">
+        <BackButton />
+        <div className="text-center space-y-4">
+          <h2 className="text-2xl font-bold text-white">Sign In Required</h2>
+          <p className="text-xs text-slate-400">Please sign in to view your order history.</p>
+          <Link href="/login" className="btn-primary py-2.5 px-6 text-xs font-bold uppercase tracking-wider inline-flex">
+            Sign In
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const orders = await getUserOrders(user.userId, user.email);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <div className="flex items-center gap-3">
-        <Link href="/account" className="p-2 rounded-xl bg-aquatic-800 text-slate-300 hover:text-white">
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-black text-white">Your Orders</h1>
-          <p className="text-xs text-slate-400">Track current and past deliveries</p>
-        </div>
+      <div>
+        <BackButton className="mb-4" />
+        <h1 className="text-2xl font-black text-white">Your Orders</h1>
+        <p className="text-xs text-slate-400">Track current and past deliveries</p>
       </div>
 
       {orders.length === 0 ? (
