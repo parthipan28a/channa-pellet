@@ -1,4 +1,4 @@
-import connectToDatabase from "./mongodb";
+import connectToDatabase, { isProductionRuntime } from "./mongodb";
 import Product, { IProduct } from "@/models/Product";
 import User, { IUser } from "@/models/User";
 import Order, { IOrder } from "@/models/Order";
@@ -148,6 +148,50 @@ async function ensureMemoryAdmin() {
 }
 ensureMemoryAdmin().catch(console.error);
 
+let mongoSeeded = false;
+
+async function ensureMongoSeeded() {
+  if (mongoSeeded) return;
+  mongoSeeded = true;
+  try {
+    const productCount = await Product.countDocuments();
+    if (productCount === 0) {
+      const { _id, ...seedProd } = INITIAL_PRODUCTS[0];
+      await Product.create(seedProd);
+    }
+
+    const adminEmail = (process.env.ADMIN_EMAIL || "admin@channapellet.com").toLowerCase().trim();
+    const existingAdmin = await User.findOne({ email: adminEmail }).lean();
+    if (!existingAdmin) {
+      const hashedPassword = await hashPassword(
+        process.env.ADMIN_PASSWORD || "Admin@ChannaPellet2026!"
+      );
+      await User.create({
+        name: "Admin",
+        email: adminEmail,
+        password: hashedPassword,
+        role: "admin",
+        phone: "+91 98765 43210",
+      });
+    }
+  } catch (err) {
+    mongoSeeded = false;
+    console.warn("[MongoDB] Auto-seed skipped:", err);
+  }
+}
+
+async function requireDbConnection() {
+  const { isConnected, error } = await connectToDatabase();
+  if (isConnected) {
+    await ensureMongoSeeded();
+    return { isConnected: true };
+  }
+  if (isProductionRuntime()) {
+    throw new Error(error || "MongoDB connection is required in production.");
+  }
+  return { isConnected: false };
+}
+
 // ----------------------------------------------------
 // Unified Data Access Layer (MongoDB with Memory Fallback)
 // ----------------------------------------------------
@@ -155,12 +199,13 @@ ensureMemoryAdmin().catch(console.error);
 export async function getAllProducts(onlyActive = true) {
   const { isConnected } = await connectToDatabase();
   if (isConnected) {
+    await ensureMongoSeeded();
     try {
       const query = onlyActive ? { isActive: true } : {};
       const prods = await Product.find(query).sort({ isFeatured: -1, createdAt: -1 }).lean();
       if (prods.length > 0) return JSON.parse(JSON.stringify(prods));
     } catch (e) {
-      console.warn("MongoDB query failed, falling back to memory store:", e);
+      console.warn("MongoDB query failed:", e);
     }
   }
 
@@ -170,13 +215,14 @@ export async function getAllProducts(onlyActive = true) {
 export async function getProductBySlugOrId(idOrSlug: string) {
   const { isConnected } = await connectToDatabase();
   if (isConnected) {
+    await ensureMongoSeeded();
     try {
       const prod = await Product.findOne({
         $or: [{ slug: idOrSlug }, { _id: idOrSlug.match(/^[0-9a-fA-F]{24}$/) ? idOrSlug : null }],
       }).lean();
       if (prod) return JSON.parse(JSON.stringify(prod));
     } catch (e) {
-      console.warn("MongoDB product query fallback:", e);
+      console.warn("MongoDB product query failed:", e);
     }
   }
 
@@ -188,20 +234,16 @@ export async function getProductBySlugOrId(idOrSlug: string) {
 }
 
 export async function saveOrUpdateProduct(productData: any) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      if (productData._id && productData._id.match(/^[0-9a-fA-F]{24}$/)) {
-        const updated = await Product.findByIdAndUpdate(productData._id, productData, {
-          new: true,
-        }).lean();
-        return JSON.parse(JSON.stringify(updated));
-      } else {
-        const created = await Product.create(productData);
-        return JSON.parse(JSON.stringify(created));
-      }
-    } catch (e) {
-      console.warn("MongoDB save product fallback:", e);
+    if (productData._id && productData._id.match(/^[0-9a-fA-F]{24}$/)) {
+      const updated = await Product.findByIdAndUpdate(productData._id, productData, {
+        new: true,
+      }).lean();
+      return JSON.parse(JSON.stringify(updated));
+    } else {
+      const created = await Product.create(productData);
+      return JSON.parse(JSON.stringify(created));
     }
   }
 
@@ -229,14 +271,10 @@ export async function saveOrUpdateProduct(productData: any) {
 }
 
 export async function deleteProductById(id: string) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      await Product.findByIdAndDelete(id);
-      return true;
-    } catch (e) {
-      console.warn("MongoDB delete fallback:", e);
-    }
+    await Product.findByIdAndDelete(id);
+    return true;
   }
 
   const idx = memStore.products.findIndex((p) => p._id === id);
@@ -248,7 +286,7 @@ export async function deleteProductById(id: string) {
 }
 
 export async function createNewOrder(orderData: any) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
 
   // Compute prices, quantities, and totals strictly on the server
   const verifiedItems: any[] = [];
@@ -305,20 +343,16 @@ export async function createNewOrder(orderData: any) {
   let createdOrder: any = null;
 
   if (isConnected) {
-    try {
-      const created = await Order.create(finalOrder);
-      createdOrder = JSON.parse(JSON.stringify(created));
+    const created = await Order.create(finalOrder);
+    createdOrder = JSON.parse(JSON.stringify(created));
 
-      // Decrement stock in MongoDB
-      for (const item of verifiedItems) {
-        if (item.productId.match(/^[0-9a-fA-F]{24}$/)) {
-          await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
-        } else {
-          await Product.findOneAndUpdate({ slug: item.productId }, { $inc: { stock: -item.quantity } });
-        }
+    // Decrement stock in MongoDB
+    for (const item of verifiedItems) {
+      if (item.productId.match(/^[0-9a-fA-F]{24}$/)) {
+        await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
+      } else {
+        await Product.findOneAndUpdate({ slug: item.productId }, { $inc: { stock: -item.quantity } });
       }
-    } catch (e) {
-      console.warn("MongoDB create order fallback:", e);
     }
   }
 
@@ -367,24 +401,20 @@ export async function createNewOrder(orderData: any) {
 }
 
 export async function getUserOrders(userId?: string, email?: string) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   const cleanEmail = email?.toLowerCase().trim();
 
   if (isConnected) {
-    try {
-      const orConditions: any[] = [];
-      if (userId && userId.match(/^[0-9a-fA-F]{24}$/)) {
-        orConditions.push({ user: userId });
-      }
-      if (cleanEmail) {
-        orConditions.push({ "customer.email": cleanEmail });
-      }
-      if (orConditions.length === 0) return [];
-      const orders = await Order.find({ $or: orConditions }).sort({ createdAt: -1 }).lean();
-      return JSON.parse(JSON.stringify(orders));
-    } catch (e) {
-      console.warn("MongoDB getUserOrders fallback:", e);
+    const orConditions: any[] = [];
+    if (userId && userId.match(/^[0-9a-fA-F]{24}$/)) {
+      orConditions.push({ user: userId });
     }
+    if (cleanEmail) {
+      orConditions.push({ "customer.email": cleanEmail });
+    }
+    if (orConditions.length === 0) return [];
+    const orders = await Order.find({ $or: orConditions }).sort({ createdAt: -1 }).lean();
+    return JSON.parse(JSON.stringify(orders));
   }
 
   return memStore.orders.filter(
@@ -395,14 +425,10 @@ export async function getUserOrders(userId?: string, email?: string) {
 }
 
 export async function createOrderNotification(notifData: any) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const created = await Notification.create(notifData);
-      return JSON.parse(JSON.stringify(created));
-    } catch (e) {
-      console.warn("MongoDB notification create fallback:", e);
-    }
+    const created = await Notification.create(notifData);
+    return JSON.parse(JSON.stringify(created));
   }
 
   const memNotif = {
@@ -416,33 +442,26 @@ export async function createOrderNotification(notifData: any) {
 }
 
 export async function getNotifications() {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const list = await Notification.find().sort({ createdAt: -1 }).limit(50).lean();
-      return JSON.parse(JSON.stringify(list));
-    } catch (e) {
-      console.warn("MongoDB getNotifications fallback:", e);
-    }
+    const list = await Notification.find().sort({ createdAt: -1 }).limit(50).lean();
+    return JSON.parse(JSON.stringify(list));
   }
   return [...(memStore.notifications || [])];
 }
 
 export async function markNotificationRead(id: string) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      if (id === "all") {
-        await Notification.updateMany({ isRead: false }, { isRead: true });
-        return true;
-      }
-      if (id.match(/^[0-9a-fA-F]{24}$/)) {
-        await Notification.findByIdAndUpdate(id, { isRead: true });
-        return true;
-      }
-    } catch (e) {
-      console.warn("MongoDB markNotificationRead fallback:", e);
+    if (id === "all") {
+      await Notification.updateMany({ isRead: false }, { isRead: true });
+      return true;
     }
+    if (id.match(/^[0-9a-fA-F]{24}$/)) {
+      await Notification.findByIdAndUpdate(id, { isRead: true });
+      return true;
+    }
+    return false;
   }
 
   if (!memStore.notifications) memStore.notifications = [];
@@ -456,32 +475,24 @@ export async function markNotificationRead(id: string) {
 }
 
 export async function getAllOrders() {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const orders = await Order.find().sort({ createdAt: -1 }).lean();
-      return JSON.parse(JSON.stringify(orders));
-    } catch (e) {
-      console.warn("MongoDB orders fallback:", e);
-    }
+    const orders = await Order.find().sort({ createdAt: -1 }).lean();
+    return JSON.parse(JSON.stringify(orders));
   }
   return [...memStore.orders];
 }
 
 export async function getOrderById(idOrNumber: string) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const ord = await Order.findOne({
-        $or: [
-          { orderNumber: idOrNumber },
-          { _id: idOrNumber.match(/^[0-9a-fA-F]{24}$/) ? idOrNumber : null },
-        ],
-      }).lean();
-      if (ord) return JSON.parse(JSON.stringify(ord));
-    } catch (e) {
-      console.warn("MongoDB getOrder fallback:", e);
-    }
+    const ord = await Order.findOne({
+      $or: [
+        { orderNumber: idOrNumber },
+        { _id: idOrNumber.match(/^[0-9a-fA-F]{24}$/) ? idOrNumber : null },
+      ],
+    }).lean();
+    return ord ? JSON.parse(JSON.stringify(ord)) : null;
   }
 
   return (
@@ -490,23 +501,19 @@ export async function getOrderById(idOrNumber: string) {
 }
 
 export async function updateOrderStatus(orderId: string, status: string, trackingNumber?: string) {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const updated = await Order.findOneAndUpdate(
-        {
-          $or: [
-            { _id: orderId.match(/^[0-9a-fA-F]{24}$/) ? orderId : null },
-            { orderNumber: orderId },
-          ],
-        },
-        { orderStatus: status, ...(trackingNumber ? { trackingNumber } : {}) },
-        { new: true }
-      ).lean();
-      if (updated) return JSON.parse(JSON.stringify(updated));
-    } catch (e) {
-      console.warn("MongoDB update status fallback:", e);
-    }
+    const updated = await Order.findOneAndUpdate(
+      {
+        $or: [
+          { _id: orderId.match(/^[0-9a-fA-F]{24}$/) ? orderId : null },
+          { orderNumber: orderId },
+        ],
+      },
+      { orderStatus: status, ...(trackingNumber ? { trackingNumber } : {}) },
+      { new: true }
+    ).lean();
+    return updated ? JSON.parse(JSON.stringify(updated)) : null;
   }
 
   const ord = memStore.orders.find((o) => o._id === orderId || o.orderNumber === orderId);
@@ -520,14 +527,10 @@ export async function updateOrderStatus(orderId: string, status: string, trackin
 
 export async function findUserByEmail(email: string) {
   const normalizedEmail = email.toLowerCase().trim();
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const user = await User.findOne({ email: normalizedEmail }).lean();
-      if (user) return JSON.parse(JSON.stringify(user));
-    } catch (e) {
-      console.warn("MongoDB findUser fallback:", e);
-    }
+    const user = await User.findOne({ email: normalizedEmail }).lean();
+    return user ? JSON.parse(JSON.stringify(user)) : null;
   }
 
   return memStore.users.find((u) => u.email.toLowerCase() === normalizedEmail) || null;
@@ -535,14 +538,10 @@ export async function findUserByEmail(email: string) {
 
 export async function createUserAccount(userData: any) {
   const normalizedEmail = userData.email.toLowerCase().trim();
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const created = await User.create({ ...userData, email: normalizedEmail });
-      return JSON.parse(JSON.stringify(created));
-    } catch (e) {
-      console.warn("MongoDB createUser fallback:", e);
-    }
+    const created = await User.create({ ...userData, email: normalizedEmail });
+    return JSON.parse(JSON.stringify(created));
   }
 
   const newUser = {
@@ -556,14 +555,10 @@ export async function createUserAccount(userData: any) {
 }
 
 export async function getAllUsers() {
-  const { isConnected } = await connectToDatabase();
+  const { isConnected } = await requireDbConnection();
   if (isConnected) {
-    try {
-      const users = await User.find({}, "-password").sort({ createdAt: -1 }).lean();
-      return JSON.parse(JSON.stringify(users));
-    } catch (e) {
-      console.warn("MongoDB getAllUsers fallback:", e);
-    }
+    const users = await User.find({}, "-password").sort({ createdAt: -1 }).lean();
+    return JSON.parse(JSON.stringify(users));
   }
 
   return memStore.users.map(({ password, ...u }) => u);

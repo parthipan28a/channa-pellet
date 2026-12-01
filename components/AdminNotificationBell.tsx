@@ -81,6 +81,16 @@ export default function AdminNotificationBell() {
     }
   };
 
+  const retryEmail = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    try {
+      await fetch(`/api/notifications/${id}/retry`, { method: "POST" });
+      fetchNotifications();
+    } catch {
+      // ignore
+    }
+  };
+
   return (
     <div className="relative flex items-center gap-2">
       <button
@@ -150,18 +160,28 @@ export default function AdminNotificationBell() {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-300">{n.message}</p>
-                  <div className="flex items-center gap-1.5 text-[10px] pt-0.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px] pt-0.5">
                     {n.emailStatus === "sent" ? (
                       <span className="text-emerald-400 flex items-center gap-1">
                         <MailCheck className="w-3 h-3" /> Email sent
                       </span>
                     ) : (
-                      <span className="text-amber-400 flex items-center gap-1" title={n.emailError}>
-                        <AlertTriangle className="w-3 h-3" />
-                        {n.emailStatus === "skipped_unconfigured"
-                          ? "Email not configured"
-                          : "Email delivery failed"}
-                      </span>
+                      <>
+                        <span className="text-amber-400 flex items-center gap-1" title={n.emailError}>
+                          <AlertTriangle className="w-3 h-3" />
+                          {n.emailStatus === "skipped_unconfigured"
+                            ? "Email not configured"
+                            : "Email delivery failed"}
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => retryEmail(e, n._id)}
+                          className="text-aqua-neon hover:underline font-semibold"
+                        >
+                          Retry Email
+                        </span>
+                      </>
                     )}
                   </div>
                 </button>
