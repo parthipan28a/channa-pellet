@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cartContext";
 import { ShieldCheck, Truck, ArrowRight, AlertCircle } from "lucide-react";
+import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -296,7 +297,7 @@ export default function CheckoutPage() {
               {items.map((item) => (
                 <div key={item.id} className="py-3 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5">
-                    <img src={item.image} alt={item.name} className="w-10 h-10 object-contain rounded bg-aquatic-950 p-0.5" />
+                    <img src={getProductImageSrc(item.image)} alt={item.name} className={`w-10 h-10 ${getProductImageFit(item.image)} rounded bg-aquatic-950 p-0.5`} />
                     <div>
                       <div className="font-bold text-white">{item.name}</div>
                       <div className="text-slate-400">{item.weight} &bull; Qty: {item.quantity}</div>

@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Shield,
 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function AdminSidebar() {
   const pathname = usePathname();
@@ -32,13 +33,18 @@ export default function AdminSidebar() {
     <aside className="w-full md:w-64 bg-[#173D2B] border-b md:border-b-0 md:border-r border-white/10 flex flex-col flex-shrink-0 md:min-h-[calc(100vh-80px)]">
       {/* Brand Header */}
       <div className="p-5 border-b border-aquatic-800">
-        <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-gold-400" />
-          <h2 className="text-sm font-black uppercase tracking-wider text-white">
-            Admin Console
-          </h2>
+        <div className="flex items-center gap-3">
+          <BrandLogo size="sm" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-gold-400" />
+              <h2 className="text-sm font-black uppercase tracking-wider text-white">
+                Admin Console
+              </h2>
+            </div>
+            <p className="text-xs text-aquatic-300 mt-1">E-Commerce</p>
+          </div>
         </div>
-        <p className="text-xs text-aquatic-300 mt-1">Channa Spectrum • E-Commerce</p>
       </div>
 
       {/* Nav Links */}

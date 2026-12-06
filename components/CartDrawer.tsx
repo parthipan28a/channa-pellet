@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
+import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
 export default function CartDrawer() {
   const {
@@ -104,9 +105,9 @@ export default function CartDrawer() {
                 >
                   <div className="w-20 h-20 rounded-lg bg-[#F5F0E4] border border-[#D8CFB9] p-1 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
                     <img
-                      src={item.image}
+                      src={getProductImageSrc(item.image)}
                       alt={item.name}
-                      className="w-full h-full object-contain"
+                      className={`w-full h-full ${getProductImageFit(item.image)}`}
                     />
                   </div>
 

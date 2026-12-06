@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import { CartProvider } from "@/lib/cartContext";
 import { AuthProvider } from "@/lib/authContext";
+import { CHANNA_PELLET_POSTER_IMAGE } from "@/lib/product-images";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Channa Spectrum Channa Pellet",
     description: "250g of 2mm fish food pellets formulated for Channa species.",
-    images: ["/images/channa-pellet-100g.svg"],
+    images: [CHANNA_PELLET_POSTER_IMAGE],
   },
 };
 

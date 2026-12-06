@@ -16,6 +16,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
+import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
 interface ProductDetailClientProps {
   product: any;
@@ -28,13 +29,24 @@ export default function ProductDetailClient({
 }: ProductDetailClientProps) {
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
-  const [selectedImage, setSelectedImage] = useState(product.image || "/images/channa-pellet-100g.svg");
+  const imageCandidates = [
+    product.image,
+    ...(Array.isArray(product.additionalImages) ? product.additionalImages : []),
+  ];
+  const images = Array.from(
+    new Set(
+      imageCandidates
+        .filter((image): image is string => typeof image === "string" && image.length > 0)
+        .map(getProductImageSrc)
+    )
+  );
+  if (images.length === 0) {
+    images.push(getProductImageSrc());
+  }
+  const [selectedImage, setSelectedImage] = useState(images[0]);
   const [added, setAdded] = useState(false);
   const [activeTab, setActiveTab] = useState<"specs" | "feeding" | "reviews">("specs");
 
-  const images = product.additionalImages && product.additionalImages.length > 0
-    ? [product.image, ...product.additionalImages.filter((img: string) => img !== product.image)]
-    : [product.image, "/images/channa-pellet-side.svg", "/images/channa-pellet-pellets.svg"];
   const productBrand =
     typeof product.brand === "string" && product.brand.trim() ? product.brand : null;
   const productMrp =
@@ -72,7 +84,7 @@ export default function ProductDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Left Gallery */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-[4/5] rounded-2xl bg-gradient-to-b from-white to-[#F5F0E4] border border-[#D8CFB9] p-8 flex items-center justify-center shadow-xl overflow-hidden group">
+          <div className="relative aspect-[2/3] rounded-2xl bg-gradient-to-b from-white to-[#F5F0E4] border border-[#D8CFB9] p-2 sm:p-4 flex items-center justify-center shadow-xl overflow-hidden group">
             <div className="absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gold-500/20 text-gold-400 border border-gold-500/30">
               {product.weight || "250g"} Pack
             </div>
@@ -96,7 +108,7 @@ export default function ProductDetailClient({
                     : "border-aquatic-700 hover:border-aquatic-500 opacity-70 hover:opacity-100"
                 }`}
               >
-                <img src={img} alt="Thumbnail" className="w-full h-full object-contain" />
+                <img src={img} alt="Thumbnail" className={`w-full h-full ${getProductImageFit(img)}`} />
               </button>
             ))}
           </div>

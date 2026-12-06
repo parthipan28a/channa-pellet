@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Send, CheckCircle2, Shield, Heart, Fish, PackageCheck, Truck } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function Footer() {
   const [email, setEmail] = useState("");
@@ -87,15 +88,8 @@ export default function Footer() {
         
         {/* Brand Information */}
         <div className="lg:col-span-2 space-y-4">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gold-400 p-0.5">
-              <div className="w-full h-full bg-[#173D2B] rounded-[10px] flex items-center justify-center">
-                <span className="text-lg font-black text-[#E9DFC5]">CP</span>
-              </div>
-            </div>
-            <span className="text-2xl font-black tracking-wider text-white">
-              CHANNA <span className="text-gold-400">SPECTRUM</span>
-            </span>
+          <Link href="/" aria-label="Channa Spectrum home" className="inline-flex">
+            <BrandLogo />
           </Link>
           <p className="text-sm text-[#E9DFC5]/75 leading-relaxed max-w-sm">
             Premium nutrition formulated specifically for Channa (Snakehead) fish keepers. Engineered for healthy growth, natural predator vitality, and optimal water clarity.

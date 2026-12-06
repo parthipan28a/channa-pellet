@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Star, ShoppingBag, ArrowRight, ShieldCheck, Check } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
+import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
 interface ProductCardProps {
   product: {
@@ -56,11 +57,11 @@ export default function ProductCard({ product }: ProductCardProps) {
       <Link href={`/product/${slug}`} className="relative block pt-10 pb-4 px-6 bg-[#F5F0E4]">
         <div className="relative w-full aspect-[4/5] max-h-64 mx-auto flex items-center justify-center transition-transform duration-500 group-hover:scale-105">
           <img
-            src={product.image || "/images/channa-pellet-100g.svg"}
+            src={getProductImageSrc(product.image)}
             alt={product.name}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-contain filter drop-shadow-[0_12px_24px_rgba(73,59,45,0.18)]"
+            className={`w-full h-full ${getProductImageFit(product.image)} filter drop-shadow-[0_12px_24px_rgba(73,59,45,0.18)]`}
           />
         </div>
       </Link>

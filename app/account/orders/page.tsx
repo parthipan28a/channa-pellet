@@ -5,6 +5,7 @@ import { getUserOrders } from "@/lib/store";
 import { verifyToken } from "@/lib/auth";
 import BackButton from "@/components/BackButton";
 import { Package } from "lucide-react";
+import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,7 @@ export default async function AccountOrdersPage() {
                 {(ord.products || []).map((p: any, idx: number) => (
                   <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-3">
-                      <img src={p.image} alt={p.name} className="w-10 h-10 object-contain rounded bg-aquatic-950 p-1" />
+                      <img src={getProductImageSrc(p.image)} alt={p.name} className={`w-10 h-10 ${getProductImageFit(p.image)} rounded bg-aquatic-950 p-1`} />
                       <div>
                         <div className="font-bold text-white">{p.name}</div>
                         <div className="text-slate-400">{p.weight} &bull; Qty: {p.quantity}</div>

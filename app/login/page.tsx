@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/authContext";
 import { Lock, Mail, AlertCircle } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,10 +38,8 @@ export default function LoginPage() {
       </div>
       <div className="max-w-md w-full space-y-8 p-8 rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 shadow-2xl">
         <div className="text-center">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-aquatic-500 to-gold-500 p-0.5 mx-auto mb-3">
-            <div className="w-full h-full bg-[#050e1a] rounded-[10px] flex items-center justify-center font-black text-aqua-neon">
-              CP
-            </div>
+          <div className="mb-3 flex justify-center">
+            <BrandLogo />
           </div>
           <h2 className="text-2xl font-black text-white">Sign In to Your Account</h2>
           <p className="text-xs text-slate-400 mt-1">Access orders, tracking, and keeper profile</p>

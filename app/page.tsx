@@ -17,24 +17,12 @@ import ProductCard from "@/components/ProductCard";
 import AquaticHeroBackground from "@/components/AquaticHeroBackground";
 import { getAllProducts, getReviewsForProduct } from "@/lib/store";
 import { withChannaPelletDetails } from "@/lib/product-details";
+import { CHANNA_PELLET_POSTER_IMAGE } from "@/lib/product-images";
 
 export const revalidate = 60;
 
 export default async function HomePage() {
   const products = (await getAllProducts(true)).map(withChannaPelletDetails);
-  const featuredProduct = products[0] || {
-    _id: "prod-channa-pellet-100g",
-    slug: "channa-pellet",
-    name: "Channa Pellet",
-    price: 299,
-    originalPrice: 399,
-    image: "/images/channa-pellet-100g.svg",
-    weight: "250g",
-    tagline: "POWERFUL NUTRITION. HEALTHY CHANNA.",
-    rating: 4.9,
-    reviewCount: 34,
-  };
-
   const reviews = await getReviewsForProduct("channa-pellet");
 
   const benefitsList = [
@@ -146,16 +134,12 @@ export default async function HomePage() {
             </div>
 
             {/* Right Product Visual Column */}
-            <div className="lg:col-span-5 flex items-center justify-center relative">
-              <div className="relative w-full max-w-md aspect-[4/5] flex items-center justify-center">
-                {/* Glow ring */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-aqua-neon/20 via-gold-500/10 to-transparent blur-3xl rounded-full" />
-                <img
-                  src={featuredProduct.image || "/images/channa-pellet-100g.svg"}
-                  alt="Channa Spectrum Channa Pellet 250g package"
-                  className="w-full h-full object-contain filter drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)] animate-float-slow z-10"
-                />
-              </div>
+            <div className="lg:col-span-5 flex items-center justify-center">
+              <img
+                src={CHANNA_PELLET_POSTER_IMAGE}
+                alt="Channa Pellet promotional poster featuring the Channa Spectrum 250g pack"
+                className="w-full max-w-[22rem] sm:max-w-md h-auto object-contain rounded-2xl shadow-2xl"
+              />
             </div>
 
           </div>

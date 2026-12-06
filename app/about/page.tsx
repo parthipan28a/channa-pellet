@@ -2,6 +2,7 @@ import BackButton from "@/components/BackButton";
 import React from "react";
 import Link from "next/link";
 import { Fish, ShieldCheck, Heart, Sparkles, Award } from "lucide-react";
+import { CHANNA_PELLET_POSTER_IMAGE } from "@/lib/product-images";
 
 export default function AboutPage() {
   return (
@@ -37,13 +38,11 @@ export default function AboutPage() {
         </div>
 
         <div className="rounded-2xl bg-aquatic-850 border border-aquatic-700/80 p-8 flex flex-col items-center justify-center shadow-xl">
-          <div className="w-48 aspect-square flex items-center justify-center">
-            <img
-              src="/images/channa-pellet-100g.svg"
-              alt="Channa Spectrum Channa Pellet 250g"
-              className="w-full h-full object-contain filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.8)]"
-            />
-          </div>
+          <img
+            src={CHANNA_PELLET_POSTER_IMAGE}
+            alt="Channa Spectrum Channa Pellet 250g promotional poster"
+            className="w-full max-w-xs h-auto rounded-xl object-contain filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.8)]"
+          />
           <span className="mt-4 text-xs font-bold text-gold-400 bg-gold-400/10 px-3 py-1 rounded-full">
             Channa Pellet • 250g Pack
           </span>

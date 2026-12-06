@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Edit2, Plus, Save, Trash2, CheckCircle2, AlertTriangle, X } from "lucide-react";
+import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
@@ -241,7 +242,7 @@ export default function AdminProductsPage() {
                 return (
                   <tr key={p._id} className="hover:bg-aquatic-800/40">
                     <td className="p-4 flex items-center gap-3">
-                      <img src={p.image} alt={p.name} className="w-10 h-10 object-contain rounded bg-aquatic-950 p-1" />
+                      <img src={getProductImageSrc(p.image)} alt={p.name} className={`w-10 h-10 ${getProductImageFit(p.image)} rounded bg-aquatic-950 p-1`} />
                       <div>
                         {isEditing ? (
                           <input

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ShoppingBag, User as UserIcon, Menu, X, Shield, Sparkles } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
 import { useAuth } from "@/lib/authContext";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -43,20 +44,12 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-20">
           
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2 sm:gap-3 group min-w-0">
-            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-[#D6A63C] p-0.5 shadow-md group-hover:shadow-gold-400/40 transition-all shrink-0">
-              <div className="w-full h-full bg-[#173D2B] rounded-[10px] flex items-center justify-center">
-                <span className="text-xl font-black text-[#E9DFC5] tracking-tighter">CP</span>
-              </div>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-sm sm:text-xl lg:text-2xl font-black tracking-normal sm:tracking-wider text-white flex items-center gap-1 whitespace-nowrap">
-                CHANNA <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold-400 to-amber-500">SPECTRUM</span>
-              </span>
-              <span className="hidden sm:block text-[10px] tracking-widest text-[#E9DFC5] font-semibold uppercase -mt-1">
-                Channa Pellet • Aquatic Nutrition
-              </span>
-            </div>
+          <Link
+            href="/"
+            aria-label="Channa Spectrum home"
+            className="group shrink-0"
+          >
+            <BrandLogo />
           </Link>
 
           {/* Desktop Nav Links */}
