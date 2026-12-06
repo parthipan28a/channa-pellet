@@ -2,6 +2,7 @@ import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { getProductBySlugOrId, getReviewsForProduct } from "@/lib/store";
 import ProductDetailClient from "./ProductDetailClient";
+import { withChannaPelletDetails } from "@/lib/product-details";
 
 export const dynamic = "force-dynamic";
 
@@ -11,12 +12,13 @@ interface ProductPageProps {
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = await getProductBySlugOrId(slug);
+  const storedProduct = await getProductBySlugOrId(slug);
 
-  if (!product) {
+  if (!storedProduct) {
     notFound();
   }
 
+  const product = withChannaPelletDetails(storedProduct);
   const reviews = await getReviewsForProduct(product.slug || slug);
 
   return (

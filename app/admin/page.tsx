@@ -5,11 +5,13 @@ import {
   getAllOrders,
   getAllUsers,
 } from "@/lib/store";
+import { requireAdmin } from "@/lib/admin-auth";
 import { Package, ShoppingCart, Users, DollarSign, ArrowUpRight, AlertTriangle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
+  await requireAdmin();
   const [products, orders, users] = await Promise.all([
     getAllProducts(false),
     getAllOrders(),
@@ -59,7 +61,7 @@ export default async function AdminDashboardPage() {
           <div>
             <span className="text-xs text-slate-400 font-medium">Products Listed</span>
             <div className="text-2xl font-black text-white mt-1">{products.length}</div>
-            <span className="text-[11px] text-aqua-neon font-bold mt-1 inline-block">Channa 100g</span>
+            <span className="text-[11px] text-aqua-neon font-bold mt-1 inline-block">Channa Pellet • 250g</span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-aquatic-500/10 text-aqua-neon flex items-center justify-center">
             <Package className="w-6 h-6" />

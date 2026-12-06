@@ -2,7 +2,25 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { NextRequest } from "next/server";
 
-const JWT_SECRET = process.env.JWT_SECRET || "channa_pellet_jwt_fallback_secret_aquatic";
+const MIN_PRODUCTION_JWT_SECRET_BYTES = 32;
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET must be configured.");
+  }
+
+  const isProduction = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+  if (isProduction && Buffer.byteLength(secret, "utf8") < MIN_PRODUCTION_JWT_SECRET_BYTES) {
+    throw new Error("JWT_SECRET must be at least 32 bytes in production.");
+  }
+
+  return secret;
+}
+
+export function assertJwtSecretConfigured(): void {
+  getJwtSecret();
+}
 
 export interface TokenPayload {
   userId: string;
@@ -21,12 +39,12 @@ export async function comparePassword(password: string, hashed: string): Promise
 }
 
 export function signToken(payload: TokenPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: "7d" });
 }
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as TokenPayload;
+    return jwt.verify(token, getJwtSecret()) as TokenPayload;
   } catch {
     return null;
   }

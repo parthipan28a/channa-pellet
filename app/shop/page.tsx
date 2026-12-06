@@ -2,13 +2,14 @@ import React from "react";
 import BackButton from "@/components/BackButton";
 import ShopClient from "@/components/ShopClient";
 import { getAllProducts } from "@/lib/store";
+import { withChannaPelletDetails } from "@/lib/product-details";
 import { Sparkles } from "lucide-react";
 
 // Revalidate every 60s enables Next.js to pre-render and prefetch instantly
 export const revalidate = 60;
 
 export default async function ShopPage() {
-  const products = await getAllProducts(true);
+  const products = (await getAllProducts(true)).map(withChannaPelletDetails);
 
   return (
     <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -27,7 +28,7 @@ export default async function ShopPage() {
             Shop Channa Food
           </h1>
           <p className="text-sm text-slate-400 mt-2 max-w-xl">
-            Explore our precision-crafted 100g fish food pellets for active snakehead and carnivorous aquarium fish.
+            Explore Channa Spectrum Channa Pellet: 250g of 2mm fish food pellets for Channa.
           </p>
         </div>
       </div>

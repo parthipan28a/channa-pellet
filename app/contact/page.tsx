@@ -96,7 +96,7 @@ export default function ContactPage() {
                   <input
                     type="text"
                     required
-                    placeholder="Inquiry regarding Channa Pellet 100g"
+                    placeholder="Inquiry regarding Channa Spectrum Channa Pellet"
                     className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
                   />
                 </div>

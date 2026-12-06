@@ -17,7 +17,7 @@ export default function AboutPage() {
         </div>
         <h1 className="text-4xl font-black text-white">Dedicated to Snakehead Enthusiasts</h1>
         <p className="text-sm text-slate-300 leading-relaxed">
-          CHANNA PELLET was founded to bring reliable, species-appropriate nutrition to aquarium hobbyists keeping freshwater snakehead fishes.
+          Channa Spectrum brings species-appropriate nutrition to aquarium hobbyists keeping freshwater snakehead fishes.
         </p>
       </div>
 
@@ -32,7 +32,7 @@ export default function AboutPage() {
             Generic flake or pond pellets often dissolve too quickly, pollute water filters, or lack the enticing aroma needed to stimulate aggressive feeding instincts.
           </p>
           <p>
-            Our 100g sealed pouch delivers uniform pellets engineered with balanced sinking dynamics and clean-tank characteristics.
+            Our 250g sealed pouch contains uniform 2mm pellets for Channa fish.
           </p>
         </div>
 
@@ -40,12 +40,12 @@ export default function AboutPage() {
           <div className="w-48 aspect-square flex items-center justify-center">
             <img
               src="/images/channa-pellet-100g.svg"
-              alt="Channa Pellet 100g"
+              alt="Channa Spectrum Channa Pellet 250g"
               className="w-full h-full object-contain filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.8)]"
             />
           </div>
           <span className="mt-4 text-xs font-bold text-gold-400 bg-gold-400/10 px-3 py-1 rounded-full">
-            Flagship 100g Package
+            Channa Pellet • 250g Pack
           </span>
         </div>
       </div>
@@ -72,7 +72,7 @@ export default function AboutPage() {
           <Award className="w-6 h-6 text-gold-400" />
           <h3 className="text-base font-bold text-white">Moisture-Lock Seal</h3>
           <p className="text-xs text-slate-400">
-            Heavy-gauge 100g resealable barrier pouch keeps oxygen out and seals nutritional freshness in.
+            Resealable barrier pouch helps protect the 250g pack.
           </p>
         </div>
       </div>

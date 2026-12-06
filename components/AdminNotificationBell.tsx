@@ -118,7 +118,7 @@ export default function AdminNotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl bg-[#061122] border border-aquatic-700 shadow-2xl z-50 overflow-hidden">
+        <div className="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl bg-white border border-aquatic-700 shadow-2xl z-50 overflow-hidden">
           <div className="p-3.5 border-b border-aquatic-800 flex items-center justify-between">
             <span className="text-xs font-bold text-white uppercase tracking-wider">
               Order Alerts ({unreadCount} unread)

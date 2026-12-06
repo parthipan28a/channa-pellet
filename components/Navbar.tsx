@@ -17,7 +17,7 @@ export default function Navbar() {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Shop", href: "/shop" },
-    { name: "Product (100g)", href: "/product/channa-pellet" },
+    { name: "Product (250g)", href: "/product/channa-pellet" },
     { name: "Benefits", href: "/benefits" },
     { name: "About", href: "/about" },
     { name: "FAQ", href: "/faq" },
@@ -30,12 +30,12 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-[#040a14]/90 border-b border-aquatic-700/60 shadow-lg shadow-black/40">
+    <header className="sticky top-0 z-40 w-full bg-[#173D2B] border-b border-white/10 shadow-lg shadow-[#173D2B]/20">
       {/* Top Announcement Bar */}
-      <div className="bg-gradient-to-r from-aquatic-900 via-aquatic-800 to-aquatic-900 border-b border-aquatic-700/40 py-1.5 px-4 text-center text-xs text-aquatic-200">
+      <div className="bg-[#1D4B35] border-b border-white/10 py-1.5 px-4 text-center text-xs text-[#E9DFC5]">
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 font-medium">
           <Sparkles className="w-3.5 h-3.5 text-gold-400 animate-pulse" />
-          <span>PREMIUM NUTRITION FOR CHANNA SPECIES • 100g MOISTURE-LOCK PACK • FREE SHIPPING OVER ₹500</span>
+          <span>PREMIUM NUTRITION FOR CHANNA SPECIES • 250g MOISTURE-LOCK PACK • FREE SHIPPING OVER ₹500</span>
         </div>
       </div>
 
@@ -43,18 +43,18 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-20">
           
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-aquatic-500 via-aqua-neon to-gold-500 p-0.5 shadow-md shadow-aqua-neon/20 group-hover:shadow-aqua-neon/50 transition-all">
-              <div className="w-full h-full bg-[#050e1a] rounded-[10px] flex items-center justify-center">
-                <span className="text-xl font-black text-aqua-neon tracking-tighter">CP</span>
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group min-w-0">
+            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-[#D6A63C] p-0.5 shadow-md group-hover:shadow-gold-400/40 transition-all shrink-0">
+              <div className="w-full h-full bg-[#173D2B] rounded-[10px] flex items-center justify-center">
+                <span className="text-xl font-black text-[#E9DFC5] tracking-tighter">CP</span>
               </div>
             </div>
             <div className="flex flex-col">
-              <span className="text-xl sm:text-2xl font-black tracking-wider text-white flex items-center gap-1.5">
-                CHANNA <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold-400 to-amber-500">PELLET</span>
+              <span className="text-sm sm:text-xl lg:text-2xl font-black tracking-normal sm:tracking-wider text-white flex items-center gap-1 whitespace-nowrap">
+                CHANNA <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold-400 to-amber-500">SPECTRUM</span>
               </span>
-              <span className="text-[10px] tracking-widest text-aquatic-300 font-semibold uppercase -mt-1">
-                Aquatic Fish Nutrition
+              <span className="hidden sm:block text-[10px] tracking-widest text-[#E9DFC5] font-semibold uppercase -mt-1">
+                Channa Pellet • Aquatic Nutrition
               </span>
             </div>
           </Link>
@@ -68,8 +68,8 @@ export default function Navbar() {
                 prefetch={true}
                 className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${
                   isActive(link.href)
-                    ? "text-aqua-neon bg-aquatic-800/80 shadow-sm border border-aqua-neon/30"
-                    : "text-slate-300 hover:text-white hover:bg-aquatic-800/40"
+                    ? "text-gold-400 bg-white/10 shadow-sm border border-gold-400/40"
+                    : "text-[#E9DFC5] hover:text-white hover:bg-white/10"
                 }`}
               >
                 {link.name}
@@ -78,7 +78,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right Action Icons: Admin, User, Cart */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Admin Portal Shortcut if Admin */}
             {user?.role === "admin" && (
               <Link
@@ -106,7 +106,7 @@ export default function Navbar() {
                   </button>
 
                   {userMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-52 rounded-xl bg-[#091526] border border-aquatic-700/80 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2">
+                    <div className="absolute right-0 mt-2 w-52 rounded-xl bg-[#173D2B] border border-white/15 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2">
                       <div className="px-3 py-2 border-b border-aquatic-800 mb-1">
                         <p className="text-xs text-aquatic-400">Signed in as</p>
                         <p className="text-sm font-bold text-white truncate">{user.email}</p>
@@ -119,14 +119,14 @@ export default function Navbar() {
                       <Link
                         href="/account"
                         onClick={() => setUserMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-slate-300 hover:text-aqua-neon hover:bg-aquatic-800 rounded-lg transition-colors"
+                        className="block px-3 py-2 text-sm text-[#E9DFC5] hover:text-gold-400 hover:bg-white/10 rounded-lg transition-colors"
                       >
                         Profile &amp; Settings
                       </Link>
                       <Link
                         href="/account/orders"
                         onClick={() => setUserMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-slate-300 hover:text-aqua-neon hover:bg-aquatic-800 rounded-lg transition-colors"
+                        className="block px-3 py-2 text-sm text-[#E9DFC5] hover:text-gold-400 hover:bg-white/10 rounded-lg transition-colors"
                       >
                         Order History
                       </Link>
@@ -154,7 +154,7 @@ export default function Navbar() {
               ) : (
                 <Link
                   href="/login"
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-aquatic-800/60 border border-aquatic-700/60 transition-all"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-[#E9DFC5] hover:text-white hover:bg-white/10 border border-white/15 transition-all"
                 >
                   <UserIcon className="w-4 h-4 text-aqua-neon" />
                   <span className="hidden sm:inline">Sign In</span>
@@ -165,7 +165,7 @@ export default function Navbar() {
             {/* Shopping Cart Button */}
             <button
               onClick={openCart}
-              className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-aquatic-800/80 hover:bg-aquatic-700 border border-aqua-neon/30 hover:border-aqua-neon text-white transition-all shadow-md group"
+              className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-gold-400/40 hover:border-gold-400 text-white transition-all shadow-md group"
               aria-label="View Cart"
             >
               <ShoppingBag className="w-5 h-5 text-aqua-neon group-hover:scale-110 transition-transform" />
@@ -190,7 +190,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#061122] border-b border-aquatic-700 px-4 pt-3 pb-6 space-y-2">
+        <div className="lg:hidden bg-[#173D2B] border-b border-white/15 px-4 pt-3 pb-6 space-y-2">
           {navLinks.map((link) => (
             <Link
               key={link.name}
@@ -198,8 +198,8 @@ export default function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className={`block px-4 py-3 rounded-xl text-base font-medium transition-all ${
                 isActive(link.href)
-                  ? "text-aqua-neon bg-aquatic-800 border border-aqua-neon/30"
-                  : "text-slate-300 hover:text-white hover:bg-aquatic-800/50"
+                  ? "text-gold-400 bg-white/10 border border-gold-400/30"
+                  : "text-[#E9DFC5] hover:text-white hover:bg-white/10"
               }`}
             >
               {link.name}

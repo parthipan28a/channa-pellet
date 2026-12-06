@@ -220,7 +220,7 @@ export default function AdminProductsPage() {
 
       <div className="rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 overflow-x-auto">
         <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-[#050e1a] border-b border-aquatic-800 text-slate-400 font-semibold uppercase text-[10px]">
+          <thead className="bg-[#F5F0E4] border-b border-aquatic-800 text-slate-400 font-semibold uppercase text-[10px]">
             <tr>
               <th className="p-4">Item</th>
               <th className="p-4">Weight</th>
@@ -257,7 +257,9 @@ export default function AdminProductsPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <span className="font-bold text-gold-400">{p.weight}</span>
+                      <span className="font-bold text-gold-400">
+                        {p.slug === "channa-pellet" ? "250g" : p.weight}
+                      </span>
                     </td>
                     <td className="p-4">
                       {isEditing ? (

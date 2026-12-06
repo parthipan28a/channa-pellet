@@ -35,6 +35,16 @@ export default function ProductDetailClient({
   const images = product.additionalImages && product.additionalImages.length > 0
     ? [product.image, ...product.additionalImages.filter((img: string) => img !== product.image)]
     : [product.image, "/images/channa-pellet-side.svg", "/images/channa-pellet-pellets.svg"];
+  const productBrand =
+    typeof product.brand === "string" && product.brand.trim() ? product.brand : null;
+  const productMrp =
+    typeof product.mrp === "number" && Number.isFinite(product.mrp) && product.mrp > 0
+      ? product.mrp
+      : null;
+  const specifications = Array.isArray(product.specifications) ? product.specifications : [];
+  const ingredients = Array.isArray(product.ingredients)
+    ? product.ingredients.filter((ingredient: unknown) => typeof ingredient === "string")
+    : [];
 
   const handleAddToCart = () => {
     addToCart(product, quantity);
@@ -62,15 +72,15 @@ export default function ProductDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Left Gallery */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-[4/5] rounded-2xl bg-gradient-to-b from-aquatic-800/80 to-[#040c1a] border border-aquatic-700/80 p-8 flex items-center justify-center shadow-2xl overflow-hidden group">
+          <div className="relative aspect-[4/5] rounded-2xl bg-gradient-to-b from-white to-[#F5F0E4] border border-[#D8CFB9] p-8 flex items-center justify-center shadow-xl overflow-hidden group">
             <div className="absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gold-500/20 text-gold-400 border border-gold-500/30">
-              {product.weight || "100g"} Pack
+              {product.weight || "250g"} Pack
             </div>
             <img
               src={selectedImage}
               alt={product.name}
               decoding="async"
-              className="w-full h-full object-contain filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.85)] transition-all duration-300"
+              className="w-full h-full object-contain filter drop-shadow-[0_20px_35px_rgba(73,59,45,0.2)] transition-all duration-300"
             />
           </div>
 
@@ -99,6 +109,11 @@ export default function ProductDetailClient({
               <Sparkles className="w-3.5 h-3.5 text-gold-400" />
               <span>Channa (Snakehead) Specialized Formulation</span>
             </div>
+            {productBrand && (
+              <p className="text-xs font-bold uppercase tracking-widest text-gold-400 mb-2">
+                {productBrand}
+              </p>
+            )}
             <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
               {product.name}
             </h1>
@@ -119,12 +134,15 @@ export default function ProductDetailClient({
           </div>
 
           {/* Price Box */}
-          <div className="p-4 rounded-xl bg-aquatic-850/80 border border-aquatic-700/80 flex items-baseline gap-3">
-            <span className="text-3xl font-black text-white">₹{product.price}</span>
-            {product.originalPrice && product.originalPrice > product.price && (
-              <span className="text-base text-slate-500 line-through">₹{product.originalPrice}</span>
-            )}
-            <span className="text-xs text-emerald-400 font-bold ml-auto bg-emerald-400/10 px-2 py-1 rounded">
+          <div className="p-4 rounded-xl bg-aquatic-850/80 border border-aquatic-700/80 flex flex-col sm:flex-row sm:items-baseline gap-3">
+            <div>
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Selling price</span>
+              <span className="text-3xl font-black text-white">₹{product.price}</span>
+              {productMrp !== null && (
+                <span className="block text-xs font-medium text-slate-400">MRP ₹{productMrp}</span>
+              )}
+            </div>
+            <span className="text-xs text-emerald-400 font-bold sm:ml-auto bg-emerald-400/10 px-2 py-1 rounded">
               In Stock ({product.stock || 100} units available)
             </span>
           </div>
@@ -198,7 +216,7 @@ export default function ProductDetailClient({
           <div className="pt-4 grid grid-cols-2 gap-3 text-xs border-t border-aquatic-800/80">
             <div className="flex items-center gap-2 text-slate-300">
               <PackageCheck className="w-4 h-4 text-aqua-neon" />
-              <span>100g Airtight Resealable Pack</span>
+              <span>250g Airtight Resealable Pack</span>
             </div>
             <div className="flex items-center gap-2 text-slate-300">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -210,7 +228,7 @@ export default function ProductDetailClient({
 
       {/* Details Tabs Section: Specs, Feeding, Reviews */}
       <div className="mt-16 pt-8 border-t border-aquatic-800">
-        <div className="flex border-b border-aquatic-800 gap-6">
+        <div className="flex flex-wrap border-b border-aquatic-800 gap-x-6 gap-y-3">
           <button
             onClick={() => setActiveTab("specs")}
             className={`pb-4 text-sm font-bold tracking-wide transition-all ${
@@ -245,17 +263,31 @@ export default function ProductDetailClient({
 
         <div className="py-8">
           {activeTab === "specs" && (
-            <div className="max-w-3xl rounded-xl bg-aquatic-850/80 border border-aquatic-700/60 p-6">
-              <h3 className="text-base font-bold text-white mb-4">Product Specifications</h3>
-              <div className="divide-y divide-aquatic-800 text-xs">
-                {(product.specifications || []).map((spec: any, i: number) => (
-                  <div key={i} className="py-3 flex justify-between">
-                    <span className="text-slate-400 font-medium">{spec.key}</span>
-                    <span className="text-white font-semibold">{spec.value}</span>
-                  </div>
-                ))}
+            (specifications.length > 0 || ingredients.length > 0) && (
+              <div className="max-w-3xl rounded-xl bg-aquatic-850/80 border border-aquatic-700/60 p-6">
+                {specifications.length > 0 && (
+                  <>
+                    <h3 className="text-base font-bold text-white mb-4">Product Specifications</h3>
+                    <div className="divide-y divide-aquatic-800 text-xs">
+                      {specifications.map((spec: any, i: number) => (
+                        <div key={i} className="py-3 flex justify-between">
+                          <span className="text-slate-400 font-medium">{spec.key}</span>
+                          <span className="text-white font-semibold">{spec.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {ingredients.length > 0 && (
+                  <>
+                    <h3 className="text-base font-bold text-white mt-6 mb-3">Ingredients</h3>
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      {ingredients.join(", ")}
+                    </p>
+                  </>
+                )}
               </div>
-            </div>
+            )
           )}
 
           {activeTab === "feeding" && (
@@ -294,7 +326,7 @@ export default function ProductDetailClient({
                     </div>
                     <p className="text-xs text-slate-300 leading-relaxed">&ldquo;{rev.comment}&rdquo;</p>
                     <span className="text-[10px] text-emerald-400 font-semibold block">
-                      Verified Purchase • 100g Pouch
+                      Verified Purchase
                     </span>
                   </div>
                 ))}

@@ -7,8 +7,9 @@ import Newsletter from "@/models/Newsletter";
 import Notification from "@/models/Notification";
 import { hashPassword } from "./auth";
 import { sendOrderEmails } from "./email";
+import { CHANNA_PELLET_DETAILS } from "./product-details";
 
-// Initial seed product for CHANNA PELLET 100g
+// Initial seed product for Channa Spectrum Channa Pellet 250g
 export const INITIAL_PRODUCTS = [
   {
     _id: "prod-channa-pellet-100g",
@@ -16,7 +17,7 @@ export const INITIAL_PRODUCTS = [
     slug: "channa-pellet",
     tagline: "POWERFUL NUTRITION. HEALTHY CHANNA.",
     description:
-      "Premium nutrition formulated for Channa fish, designed to support healthy growth, energy, and daily feeding. Manufactured with carefully selected aquatic ingredients to suit the natural feeding behavior of snakeheads and carnivorous fish.",
+      "Channa Spectrum Channa Pellet is a daily fish food formulated for Channa. Each 250g pack contains 2mm pellets.",
     price: Number(process.env.NEXT_PUBLIC_DEFAULT_PRODUCT_PRICE) || 299,
     originalPrice: 399,
     image: "/images/channa-pellet-100g.svg",
@@ -25,19 +26,12 @@ export const INITIAL_PRODUCTS = [
       "/images/channa-pellet-side.svg",
       "/images/channa-pellet-pellets.svg",
     ],
-    weight: "100g",
+    weight: CHANNA_PELLET_DETAILS.weight,
     category: "Fish Food",
     targetFish: "Channa fish (All Snakehead species: Barca, Marulioides, Bleheri, Auranti, etc.)",
     stock: 150,
-    specifications: [
-      { key: "Package Weight", value: "100g" },
-      { key: "Form", value: "Floating / Slow-sinking pellets" },
-      { key: "Pellet Size", value: "Medium (Approx. 2mm - 3mm)" },
-      { key: "Target Fish", value: "Channa (Snakehead) & Carnivorous Fish" },
-      { key: "Shelf Life", value: "24 Months from packaging" },
-      { key: "Storage", value: "Store in a cool, dry place away from direct sunlight" },
-      { key: "Packaging Type", value: "Airtight moisture-lock resealable pouch" },
-    ],
+    specifications: [...CHANNA_PELLET_DETAILS.specifications],
+    ingredients: [...CHANNA_PELLET_DETAILS.ingredients],
     feedingInstructions: [
       "Feed 1 to 2 times daily depending on fish size and water temperature.",
       "Give only what your Channa fish can consume within 2-3 minutes.",
@@ -47,7 +41,7 @@ export const INITIAL_PRODUCTS = [
     benefits: [
       "Daily fish nutrition formulated specifically for predatory Channa habits",
       "Easy-to-digest pellets that help reduce tank water fouling",
-      "Convenient 100g moisture-lock resealable package to preserve freshness",
+      "Convenient 250g moisture-lock resealable package to preserve freshness",
       "Natural scent and texture that encourages instinctual feeding response",
       "Balanced daily maintenance for active, lively aquarium fish",
     ],
@@ -129,12 +123,16 @@ const memStore = global.memoryStore;
 
 // Auto-seed admin user in memory if not present
 async function ensureMemoryAdmin() {
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@channapellet.com").toLowerCase();
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword) {
+    console.warn("[Admin] Memory seed skipped: ADMIN_EMAIL and ADMIN_PASSWORD must be configured.");
+    return;
+  }
+
   const existing = memStore.users.find((u) => u.email === adminEmail);
   if (!existing) {
-    const hashedPassword = await hashPassword(
-      process.env.ADMIN_PASSWORD || "Admin@ChannaPellet2026!"
-    );
+    const hashedPassword = await hashPassword(adminPassword);
     memStore.users.push({
       _id: "admin-user-001",
       name: "Admin",
@@ -160,19 +158,22 @@ async function ensureMongoSeeded() {
       await Product.create(seedProd);
     }
 
-    const adminEmail = (process.env.ADMIN_EMAIL || "admin@channapellet.com").toLowerCase().trim();
-    const existingAdmin = await User.findOne({ email: adminEmail }).lean();
-    if (!existingAdmin) {
-      const hashedPassword = await hashPassword(
-        process.env.ADMIN_PASSWORD || "Admin@ChannaPellet2026!"
-      );
-      await User.create({
-        name: "Admin",
-        email: adminEmail,
-        password: hashedPassword,
-        role: "admin",
-        phone: "+91 98765 43210",
-      });
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminEmail || !adminPassword) {
+      console.warn("[MongoDB] Admin seed skipped: ADMIN_EMAIL and ADMIN_PASSWORD must be configured.");
+    } else {
+      const existingAdmin = await User.findOne({ email: adminEmail }).lean();
+      if (!existingAdmin) {
+        const hashedPassword = await hashPassword(adminPassword);
+        await User.create({
+          name: "Admin",
+          email: adminEmail,
+          password: hashedPassword,
+          role: "admin",
+          phone: "+91 98765 43210",
+        });
+      }
     }
   } catch (err) {
     mongoSeeded = false;
@@ -313,7 +314,10 @@ export async function createNewOrder(orderData: any) {
       price: unitPrice,
       quantity: qty,
       image: dbProduct.image || item.image || "/images/channa-pellet-100g.svg",
-      weight: dbProduct.weight || item.weight || "100g",
+      weight:
+        dbProduct.slug === "channa-pellet"
+          ? CHANNA_PELLET_DETAILS.weight
+          : dbProduct.weight || item.weight || "100g",
     });
   }
 

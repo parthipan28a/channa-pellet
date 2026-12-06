@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findUserByEmail, createUserAccount } from "@/lib/store";
-import { hashPassword, signToken } from "@/lib/auth";
+import { assertJwtSecretConfigured, hashPassword, signToken } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
+    assertJwtSecretConfigured();
     const { name, email, password, phone } = await req.json();
 
     if (!name || !email || !password) {

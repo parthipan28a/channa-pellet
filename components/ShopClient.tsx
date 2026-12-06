@@ -54,7 +54,7 @@ export default function ShopClient({ products }: { products: any[] }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Channa food, weight, species..."
-            className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-aqua-neon"
+            className="w-full bg-white border border-aquatic-700 rounded-xl pl-10 pr-9 py-2.5 text-xs text-[#493B2D] placeholder-slate-500 focus:outline-none focus:border-aqua-neon"
           />
           {search && (
             <button
@@ -70,7 +70,7 @@ export default function ShopClient({ products }: { products: any[] }) {
 
         {/* Category & Sort */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 bg-[#050e1a] border border-aquatic-700 rounded-xl px-3 py-2 text-xs text-slate-300">
+          <div className="flex items-center gap-1.5 bg-white border border-aquatic-700 rounded-xl px-3 py-2 text-xs text-[#493B2D]">
             <SlidersHorizontal className="w-3.5 h-3.5 text-aqua-neon" />
             <select
               value={category}
@@ -79,14 +79,14 @@ export default function ShopClient({ products }: { products: any[] }) {
               className="bg-transparent text-white font-semibold focus:outline-none"
             >
               {categories.map((c) => (
-                <option key={c} value={c} className="bg-[#050e1a]">
+                <option key={c} value={c} className="bg-white">
                   Category: {c}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-[#050e1a] border border-aquatic-700 rounded-xl px-3 py-2 text-xs text-slate-300">
+          <div className="flex items-center gap-1.5 bg-white border border-aquatic-700 rounded-xl px-3 py-2 text-xs text-[#493B2D]">
             <ArrowUpDown className="w-3.5 h-3.5 text-gold-400" />
             <select
               value={sortBy}
@@ -94,10 +94,10 @@ export default function ShopClient({ products }: { products: any[] }) {
               aria-label="Sort products"
               className="bg-transparent text-white font-semibold focus:outline-none"
             >
-              <option value="featured" className="bg-[#050e1a]">Sort: Featured</option>
-              <option value="price-asc" className="bg-[#050e1a]">Price: Low to High</option>
-              <option value="price-desc" className="bg-[#050e1a]">Price: High to Low</option>
-              <option value="name-asc" className="bg-[#050e1a]">Name: A to Z</option>
+              <option value="featured" className="bg-white">Sort: Featured</option>
+              <option value="price-asc" className="bg-white">Price: Low to High</option>
+              <option value="price-desc" className="bg-white">Price: High to Low</option>
+              <option value="name-asc" className="bg-white">Name: A to Z</option>
             </select>
           </div>
         </div>

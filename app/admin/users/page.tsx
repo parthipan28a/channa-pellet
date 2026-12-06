@@ -1,10 +1,12 @@
 import React from "react";
 import { getAllUsers } from "@/lib/store";
+import { requireAdmin } from "@/lib/admin-auth";
 import { Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
+  await requireAdmin();
   const users = await getAllUsers();
 
   return (
@@ -16,7 +18,7 @@ export default async function AdminUsersPage() {
 
       <div className="rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 overflow-hidden">
         <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-[#050e1a] border-b border-aquatic-800 text-slate-400 font-semibold uppercase text-[10px]">
+          <thead className="bg-[#F5F0E4] border-b border-aquatic-800 text-slate-400 font-semibold uppercase text-[10px]">
             <tr>
               <th className="p-4">Name</th>
               <th className="p-4">Email</th>

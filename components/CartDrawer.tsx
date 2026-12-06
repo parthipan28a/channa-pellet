@@ -25,7 +25,7 @@ export default function CartDrawer() {
   const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="cart-drawer fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
@@ -33,26 +33,26 @@ export default function CartDrawer() {
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-[#050e1c] border-l border-aquatic-700/80 shadow-2xl flex flex-col">
+        <div className="w-screen max-w-md bg-[#F5F0E4] border-l border-[#D8CFB9] shadow-2xl flex flex-col">
           {/* Header */}
-          <div className="p-5 border-b border-aquatic-800 flex items-center justify-between bg-aquatic-900/60">
+          <div className="p-5 border-b border-white/10 flex items-center justify-between bg-[#173D2B]">
             <div className="flex items-center gap-2.5">
-              <ShoppingBag className="w-5 h-5 text-aqua-neon" />
+              <ShoppingBag className="w-5 h-5 text-gold-400" />
               <h2 className="text-lg font-bold text-white tracking-wide">Your Shopping Bag</h2>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-aquatic-800 text-aquatic-300 font-semibold">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-[#E9DFC5] font-semibold">
                 {items.reduce((acc, i) => acc + i.quantity, 0)} items
               </span>
             </div>
             <button
               onClick={closeCart}
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-aquatic-800/80 transition-colors"
+              className="p-2 text-[#E9DFC5] hover:text-white rounded-lg hover:bg-white/10 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Free Shipping Meter */}
-          <div className="p-4 bg-aquatic-900/40 border-b border-aquatic-800/60">
+          <div className="p-4 bg-white border-b border-[#D8CFB9]">
             <div className="flex items-center justify-between text-xs mb-1.5 font-medium">
               <span className="text-slate-300 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-gold-400" />
@@ -67,9 +67,9 @@ export default function CartDrawer() {
               </span>
               <span className="text-slate-400">{progressToFreeShipping}%</span>
             </div>
-            <div className="w-full h-2 bg-aquatic-950 rounded-full overflow-hidden border border-aquatic-700/40">
+            <div className="w-full h-2 bg-[#E9DFC5] rounded-full overflow-hidden border border-[#D8CFB9]">
               <div
-                className="h-full bg-gradient-to-r from-aqua-neon to-gold-400 transition-all duration-300"
+                className="h-full bg-gradient-to-r from-[#173D2B] to-gold-400 transition-all duration-300"
                 style={{ width: `${progressToFreeShipping}%` }}
               />
             </div>
@@ -100,9 +100,9 @@ export default function CartDrawer() {
               items.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3.5 rounded-xl bg-aquatic-850/70 border border-aquatic-700/60 flex gap-3.5 items-center group hover:border-aqua-neon/40 transition-colors"
+                  className="p-3.5 rounded-xl bg-white border border-[#D8CFB9] flex gap-3.5 items-center group hover:border-gold-400/60 transition-colors"
                 >
-                  <div className="w-20 h-20 rounded-lg bg-[#040b17] border border-aquatic-700/80 p-1 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
+                  <div className="w-20 h-20 rounded-lg bg-[#F5F0E4] border border-[#D8CFB9] p-1 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
                     <img
                       src={item.image}
                       alt={item.name}
@@ -113,7 +113,7 @@ export default function CartDrawer() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">
                       <div>
-                        <h4 className="text-sm font-bold text-white truncate">{item.name}</h4>
+                        <h4 className="text-sm font-bold text-[#173D2B] truncate">{item.name}</h4>
                         <span className="inline-block text-[11px] font-semibold text-gold-400 bg-gold-400/10 px-1.5 py-0.5 rounded mt-0.5">
                           {item.weight}
                         </span>
@@ -148,7 +148,7 @@ export default function CartDrawer() {
                       </div>
 
                       <div className="text-right">
-                        <div className="text-sm font-extrabold text-aqua-neon">
+                        <div className="text-sm font-extrabold text-[#173D2B]">
                           ₹{item.price * item.quantity}
                         </div>
                         {item.quantity > 1 && (
@@ -166,7 +166,7 @@ export default function CartDrawer() {
 
           {/* Footer Totals & Checkout */}
           {items.length > 0 && (
-            <div className="p-5 border-t border-aquatic-800 bg-[#040a14] space-y-3">
+            <div className="p-5 border-t border-[#D8CFB9] bg-[#F5F0E4] space-y-3">
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-slate-300">
                   <span>Subtotal</span>
@@ -184,7 +184,7 @@ export default function CartDrawer() {
                 </div>
                 <div className="border-t border-aquatic-800 pt-2 flex justify-between text-base font-bold text-white">
                   <span>Total Amount</span>
-                  <span className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-aqua-neon to-cyan-300">
+                  <span className="text-lg font-black text-[#173D2B]">
                     ₹{total}
                   </span>
                 </div>

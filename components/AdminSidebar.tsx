@@ -29,7 +29,7 @@ export default function AdminSidebar() {
   };
 
   return (
-    <aside className="w-64 bg-[#050e1b] border-r border-aquatic-700/80 flex flex-col flex-shrink-0 min-h-[calc(100vh-80px)]">
+    <aside className="w-full md:w-64 bg-[#173D2B] border-b md:border-b-0 md:border-r border-white/10 flex flex-col flex-shrink-0 md:min-h-[calc(100vh-80px)]">
       {/* Brand Header */}
       <div className="p-5 border-b border-aquatic-800">
         <div className="flex items-center gap-2">
@@ -38,7 +38,7 @@ export default function AdminSidebar() {
             Admin Console
           </h2>
         </div>
-        <p className="text-xs text-aquatic-300 mt-1">CHANNA PELLET E-Commerce</p>
+        <p className="text-xs text-aquatic-300 mt-1">Channa Spectrum • E-Commerce</p>
       </div>
 
       {/* Nav Links */}
@@ -52,7 +52,7 @@ export default function AdminSidebar() {
               href={item.href}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                 active
-                  ? "bg-gradient-to-r from-aquatic-800 to-aquatic-700 text-aqua-neon border border-aqua-neon/30 shadow-md shadow-black/40"
+                  ? "bg-gradient-to-r from-[#1D4B35] to-[#173D2B] text-gold-400 border border-gold-400/30 shadow-md shadow-black/20"
                   : "text-slate-400 hover:text-white hover:bg-aquatic-800/40"
               }`}
             >
@@ -64,7 +64,7 @@ export default function AdminSidebar() {
       </nav>
 
       {/* Footer shortcut */}
-      <div className="p-4 border-t border-aquatic-800 bg-[#030813]">
+      <div className="p-4 border-t border-white/10 bg-[#123222]">
         <Link
           href="/"
           className="flex items-center justify-between text-xs font-semibold text-aquatic-300 hover:text-white p-2 rounded-lg hover:bg-aquatic-800 transition-colors"

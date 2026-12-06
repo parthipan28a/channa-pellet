@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { CHANNA_PELLET_DETAILS } from "@/lib/product-details";
 
 export interface CartItem {
   id: string;
@@ -36,6 +37,13 @@ const CART_STORAGE_KEY = "channa_pellet_cart_v1";
 const FREE_SHIPPING_THRESHOLD = 500;
 const FLAT_SHIPPING_FEE = 49;
 
+function normalizeSavedCartItem(item: CartItem): CartItem {
+  if (item.name === CHANNA_PELLET_DETAILS.name && item.weight === "100g") {
+    return { ...item, weight: CHANNA_PELLET_DETAILS.weight };
+  }
+  return item;
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -48,7 +56,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          setItems(parsed);
+          setItems(parsed.map((item: CartItem) => normalizeSavedCartItem(item)));
         }
       }
     } catch (e) {
@@ -75,7 +83,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (existingIndex > -1) {
         const updated = [...prev];
         const newQty = updated[existingIndex].quantity + qtyToAdd;
-        updated[existingIndex].quantity = Math.min(newQty, 50); // limit max 50
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: Math.min(newQty, 50),
+          weight: product.weight || updated[existingIndex].weight,
+        };
         return updated;
       } else {
         const newItem: CartItem = {
@@ -84,7 +96,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           price: Number(product.price) || 299,
           originalPrice: product.originalPrice ? Number(product.originalPrice) : undefined,
           image: product.image || "/images/channa-pellet-100g.svg",
-          weight: product.weight || "100g",
+          weight: product.weight || "250g",
           quantity: qtyToAdd,
           stock: product.stock || 100,
         };

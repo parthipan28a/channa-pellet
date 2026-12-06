@@ -34,9 +34,9 @@ Copy `.env.example` to `.env.local` for local development, and configure the sam
 | Variable | Description | Default / Example |
 |---|---|---|
 | `MONGODB_URI` | MongoDB Atlas (production) or local URI | `mongodb+srv://...` |
-| `JWT_SECRET` | Secret key for signing session cookies | *(strong random string)* |
-| `ADMIN_EMAIL` | Default admin login email | `admin@channapellet.com` |
-| `ADMIN_PASSWORD` | Default admin login password | `Admin@ChannaPellet2026!` |
+| `JWT_SECRET` | Required for signing session cookies | Set in every environment; use at least 32 cryptographically random bytes in production and never commit it |
+| `ADMIN_EMAIL` | Email for the initial administrator account | Set securely in your environment |
+| `ADMIN_PASSWORD` | Password for the initial administrator account | Set securely; never commit it |
 | `NEXT_PUBLIC_SITE_URL` | Public site URL (used in metadata & email links) | `https://your-app.vercel.app` |
 | `NEXT_PUBLIC_STORE_CURRENCY` | Store currency symbol | `₹` |
 | `NEXT_PUBLIC_DEFAULT_PRODUCT_PRICE` | Default product price | `299` |

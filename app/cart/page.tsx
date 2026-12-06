@@ -31,7 +31,7 @@ export default function CartPage() {
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">Your Cart is Empty</h1>
           <p className="text-sm text-slate-400 max-w-sm mx-auto">
-            Explore our signature 100g Channa fish food pellets and stock up for your predatory aquarium fish.
+            Explore Channa Spectrum Channa Pellet in a 250g pack for your Channa.
           </p>
           <Link href="/shop" className="btn-primary py-3 px-8 text-xs font-bold uppercase tracking-wider inline-flex">
             Explore Fish Food

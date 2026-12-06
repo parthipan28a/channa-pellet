@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/authContext";
-import { Lock, Mail, AlertCircle, Shield } from "lucide-react";
+import { Lock, Mail, AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,19 +24,10 @@ export default function LoginPage() {
     setLoading(false);
 
     if (res.success) {
-      if (email.toLowerCase().includes("admin")) {
-        router.push("/admin");
-      } else {
-        router.push("/account");
-      }
+      router.push(res.user?.role === "admin" ? "/admin" : "/account");
     } else {
       setError(res.error || "Invalid email or password.");
     }
-  };
-
-  const handleAdminDemo = () => {
-    setEmail("admin@channapellet.com");
-    setPassword("Admin@ChannaPellet2026!");
   };
 
   return (
@@ -101,26 +92,6 @@ export default function LoginPage() {
             {loading ? "Signing In..." : "Sign In"}
           </button>
         </form>
-
-        {/* Demo Admin Helper */}
-        <div className="p-3.5 rounded-xl bg-aquatic-900 border border-aquatic-700/60 text-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-gold-400 flex items-center gap-1">
-              <Shield className="w-3.5 h-3.5" />
-              Default Admin Credentials:
-            </span>
-            <button
-              onClick={handleAdminDemo}
-              className="text-[10px] text-aqua-neon hover:underline font-bold"
-            >
-              Fill Admin
-            </button>
-          </div>
-          <p className="text-[11px] text-slate-400">
-            Email: <code className="text-white">admin@channapellet.com</code> <br />
-            Pass: <code className="text-white">Admin@ChannaPellet2026!</code>
-          </p>
-        </div>
 
         <div className="text-center text-xs text-slate-400">
           Don&apos;t have an account?{" "}

@@ -110,7 +110,7 @@ export default function AdminOrdersPage() {
 
       <div className="rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 overflow-x-auto">
         <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-[#050e1a] border-b border-aquatic-800 text-slate-400 font-semibold uppercase text-[10px]">
+          <thead className="bg-[#F5F0E4] border-b border-aquatic-800 text-slate-400 font-semibold uppercase text-[10px]">
             <tr>
               <th className="p-4">Order ID</th>
               <th className="p-4">Customer</th>
@@ -175,7 +175,7 @@ export default function AdminOrdersPage() {
       {/* Order Details Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-lg w-full rounded-2xl bg-[#061122] border border-aquatic-700 p-6 space-y-5 shadow-2xl">
+          <div className="max-w-lg w-full rounded-2xl bg-white border border-aquatic-700 p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-aquatic-800 pb-3">
               <div>
                 <h3 className="text-lg font-black text-white">Order {selectedOrder.orderNumber}</h3>

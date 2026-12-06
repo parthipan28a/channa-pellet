@@ -16,11 +16,12 @@ import {
 import ProductCard from "@/components/ProductCard";
 import AquaticHeroBackground from "@/components/AquaticHeroBackground";
 import { getAllProducts, getReviewsForProduct } from "@/lib/store";
+import { withChannaPelletDetails } from "@/lib/product-details";
 
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const products = await getAllProducts(true);
+  const products = (await getAllProducts(true)).map(withChannaPelletDetails);
   const featuredProduct = products[0] || {
     _id: "prod-channa-pellet-100g",
     slug: "channa-pellet",
@@ -28,7 +29,7 @@ export default async function HomePage() {
     price: 299,
     originalPrice: 399,
     image: "/images/channa-pellet-100g.svg",
-    weight: "100g",
+    weight: "250g",
     tagline: "POWERFUL NUTRITION. HEALTHY CHANNA.",
     rating: 4.9,
     reviewCount: 34,
@@ -44,12 +45,12 @@ export default async function HomePage() {
     },
     {
       title: "Easy Feeding Pellets",
-      desc: "Optimal 2.5mm size with controlled sinking dynamics for aggressive surface feeding strikes.",
+      desc: "Uniform 2mm pellets with controlled sinking dynamics for feeding strikes.",
       icon: Zap,
     },
     {
-      title: "Convenient 100g Package",
-      desc: "Airtight moisture-lock resealable pouch keeps aroma fresh and prevents nutrient decay.",
+      title: "Convenient 250g Package",
+      desc: "Airtight moisture-lock resealable pouch keeps the pellets fresh.",
       icon: Package,
     },
     {
@@ -70,7 +71,7 @@ export default async function HomePage() {
     },
     {
       q: "What is the package weight?",
-      a: "Each package contains 100g of sealed pellets in an airtight moisture barrier pouch.",
+      a: "Each package contains 250g of pellets in a moisture-lock pouch.",
     },
     {
       q: "Do the pellets float or sink?",
@@ -92,13 +93,13 @@ export default async function HomePage() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-aquatic-800/80 border border-aqua-neon/40 shadow-lg shadow-aqua-neon/10">
                 <Sparkles className="w-4 h-4 text-gold-400" />
                 <span className="text-xs font-bold text-aqua-neon tracking-wide uppercase">
-                  100g Moisture-Lock Resealable Pack
+                  Channa Spectrum • 250g Pack
                 </span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
                 POWERFUL NUTRITION. <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-aqua-neon via-cyan-300 to-gold-400">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#173D2B] via-[#493B2D] to-gold-400">
                   HEALTHY CHANNA.
                 </span>
               </h1>
@@ -122,7 +123,7 @@ export default async function HomePage() {
                   href="/product/channa-pellet"
                   className="w-full sm:w-auto btn-outline py-4 px-8 text-sm uppercase tracking-wider font-bold flex items-center justify-center gap-2"
                 >
-                  <span>Explore Product (100g)</span>
+                  <span>Explore Channa Pellet</span>
                   <ChevronRight className="w-4 h-4 text-aqua-neon" />
                 </Link>
               </div>
@@ -130,7 +131,7 @@ export default async function HomePage() {
               {/* Bullet Highlights */}
               <div className="pt-6 grid grid-cols-3 gap-3 border-t border-aquatic-800/80 max-w-lg mx-auto lg:mx-0 text-left">
                 <div>
-                  <div className="text-lg font-black text-white">100g</div>
+                  <div className="text-lg font-black text-white">250g</div>
                   <div className="text-xs text-aquatic-300">Net Weight</div>
                 </div>
                 <div>
@@ -151,7 +152,7 @@ export default async function HomePage() {
                 <div className="absolute inset-0 bg-gradient-to-tr from-aqua-neon/20 via-gold-500/10 to-transparent blur-3xl rounded-full" />
                 <img
                   src={featuredProduct.image || "/images/channa-pellet-100g.svg"}
-                  alt="Channa Pellet 100g Package"
+                  alt="Channa Spectrum Channa Pellet 250g package"
                   className="w-full h-full object-contain filter drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)] animate-float-slow z-10"
                 />
               </div>
@@ -162,7 +163,7 @@ export default async function HomePage() {
       </section>
 
       {/* 2. FEATURED PRODUCT SHOWCASE */}
-      <section className="py-20 bg-gradient-to-b from-[#030712] via-[#050f20] to-[#030712] border-b border-aquatic-800/80">
+      <section className="py-20 bg-gradient-to-b from-[#E9DFC5] via-white to-[#E9DFC5] border-b border-[#D8CFB9]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14">
             <span className="text-xs font-bold text-aqua-neon tracking-widest uppercase bg-aquatic-800/80 px-3 py-1 rounded-full border border-aqua-neon/30">
@@ -172,7 +173,7 @@ export default async function HomePage() {
               Featured Product: Channa Pellet
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              The flagship 100g formula engineered specifically for snakeheads and carnivorous fish keepers.
+              Channa Spectrum Channa Pellet in a 250g pack, formulated for Channa fish.
             </p>
           </div>
 
@@ -251,14 +252,14 @@ export default async function HomePage() {
                   href="/product/channa-pellet"
                   className="btn-gold py-3 px-6 text-xs uppercase tracking-wider font-extrabold inline-flex items-center gap-2"
                 >
-                  <span>Buy Channa Pellet 100g</span>
+                  <span>Buy Channa Pellet 250g</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
 
             <div className="lg:col-span-6 flex justify-center">
-              <div className="w-full max-w-md rounded-2xl bg-[#061122] border border-aquatic-700/80 p-6 shadow-2xl">
+              <div className="w-full max-w-md rounded-2xl bg-white border border-[#D8CFB9] p-6 shadow-xl">
                 <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                   <Award className="w-5 h-5 text-gold-400" />
                   Product Specifications
@@ -270,7 +271,7 @@ export default async function HomePage() {
                   </div>
                   <div className="flex justify-between py-2 border-b border-aquatic-800">
                     <span className="text-slate-400">Package Weight</span>
-                    <span className="font-bold text-gold-400">100g Net</span>
+                    <span className="font-bold text-gold-400">250g Net</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-aquatic-800">
                     <span className="text-slate-400">Category</span>
@@ -329,7 +330,7 @@ export default async function HomePage() {
                     <h4 className="text-sm font-bold text-white">{rev.userName}</h4>
                     <span className="text-[10px] text-emerald-400 font-semibold">Verified Buyer</span>
                   </div>
-                  <span className="text-[10px] text-slate-500">Channa Pellet 100g</span>
+                  <span className="text-[10px] text-slate-500">Channa Pellet</span>
                 </div>
               </div>
             ))}

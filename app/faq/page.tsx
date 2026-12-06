@@ -14,11 +14,11 @@ export default function FAQPage() {
     },
     {
       q: "Can I feed this to small Channa species like Bleheri or Gachua?",
-      a: "Yes. The ~2.5mm pellet size is suitable for dwarf snakeheads as well as juvenile specimens of larger species like Marulioides, Barca, and Aurantimaculata.",
+      a: "Yes. The 2mm pellet size is suitable for Channa species including Bleheri, Gachua, Marulioides, Barca, and Aurantimaculata.",
     },
     {
-      q: "How long does a 100g pack last?",
-      a: "For a single juvenile to medium Channa, a 100g pack typically lasts between 1 to 3 months depending on feeding frequency.",
+      q: "How long does a 250g pack last?",
+      a: "How long a 250g pack lasts depends on fish size and feeding frequency.",
     },
     {
       q: "What payment methods are supported?",

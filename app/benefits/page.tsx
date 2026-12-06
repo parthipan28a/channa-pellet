@@ -26,7 +26,7 @@ export default function BenefitsPage() {
       icon: ShieldCheck,
     },
     {
-      title: "100g Resealable Freshness Pouch",
+      title: "250g Resealable Freshness Pouch",
       desc: "Eliminates rancidity with a multi-layer foil lining and heavy-duty zipper seal.",
       icon: Package,
     },
@@ -40,7 +40,7 @@ export default function BenefitsPage() {
       <div className="text-center space-y-4 max-w-2xl mx-auto">
         <h1 className="text-4xl font-black text-white">Nutritional Benefits</h1>
         <p className="text-sm text-slate-300">
-          Discover why CHANNA PELLET is the preferred daily feed for discerning aquarium keepers.
+          Discover Channa Spectrum Channa Pellet, a daily feed for Channa fish.
         </p>
       </div>
 
@@ -67,10 +67,10 @@ export default function BenefitsPage() {
       <div className="p-8 rounded-2xl bg-gradient-to-r from-aquatic-900 to-aquatic-800 border border-aqua-neon/30 text-center space-y-4">
         <h2 className="text-2xl font-black text-white">Ready to feed your Channa?</h2>
         <p className="text-xs text-slate-300 max-w-md mx-auto">
-          Order our signature 100g pouch today with fast delivery right to your door.
+          Order the 250g pouch with delivery to your door.
         </p>
         <Link href="/shop" className="btn-gold py-3 px-8 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2">
-          <span>Shop Channa Pellet 100g</span>
+          <span>Shop Channa Pellet 250g</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
