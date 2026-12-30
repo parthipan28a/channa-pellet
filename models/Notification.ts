@@ -9,7 +9,7 @@ export interface INotification extends Document {
   customerName?: string;
   amount?: number;
   isRead: boolean;
-  emailStatus: "sent" | "failed" | "skipped_unconfigured";
+  emailStatus: "pending" | "sent" | "failed" | "skipped_unconfigured";
   emailError?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -27,7 +27,7 @@ const NotificationSchema = new Schema<INotification>(
     isRead: { type: Boolean, default: false },
     emailStatus: {
       type: String,
-      enum: ["sent", "failed", "skipped_unconfigured"],
+      enum: ["pending", "sent", "failed", "skipped_unconfigured"],
       default: "skipped_unconfigured",
     },
     emailError: { type: String, default: "" },

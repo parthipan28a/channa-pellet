@@ -7,8 +7,8 @@ import {
   LayoutDashboard,
   Package,
   ShoppingCart,
-  Users,
   Star,
+  Users,
   ExternalLink,
   Shield,
 } from "lucide-react";
@@ -21,6 +21,7 @@ export default function AdminSidebar() {
     { name: "Overview", href: "/admin", icon: LayoutDashboard },
     { name: "Products & Price", href: "/admin/products", icon: Package },
     { name: "Orders Management", href: "/admin/orders", icon: ShoppingCart },
+    { name: "Reviews Moderation", href: "/admin/reviews", icon: Star },
     { name: "Users & Customers", href: "/admin/users", icon: Users },
   ];
 

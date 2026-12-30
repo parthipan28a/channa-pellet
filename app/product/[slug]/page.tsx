@@ -26,7 +26,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <BackButton />
       </div>
-      <ProductDetailClient product={product} initialReviews={reviews} />
+      <ProductDetailClient
+        key={product.slug || slug}
+        product={product}
+        initialReviews={reviews}
+      />
     </>
   );
 }

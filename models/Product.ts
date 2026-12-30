@@ -21,10 +21,13 @@ export interface IProduct extends Document {
   specifications: IProductSpecification[];
   feedingInstructions: string[];
   benefits: string[];
+  ingredients?: string[];
   isActive: boolean;
   isFeatured: boolean;
-  rating: number;
-  reviewCount: number;
+  /** Computed at read time from approved reviews (never stored as a static fake value). */
+  rating?: number;
+  /** Computed at read time from approved reviews. */
+  reviewCount?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,17 +50,16 @@ const ProductSchema = new Schema<IProduct>(
     originalPrice: { type: Number, default: 0 },
     image: { type: String, required: true },
     additionalImages: [{ type: String }],
-    weight: { type: String, default: "100g" },
+    weight: { type: String, default: "250g" },
     category: { type: String, default: "Fish Food" },
     targetFish: { type: String, default: "Channa fish (Snakehead)" },
     stock: { type: Number, required: true, default: 100, min: 0 },
     specifications: [ProductSpecificationSchema],
     feedingInstructions: [{ type: String }],
     benefits: [{ type: String }],
+    ingredients: [{ type: String }],
     isActive: { type: Boolean, default: true },
     isFeatured: { type: Boolean, default: true },
-    rating: { type: Number, default: 4.9, min: 0, max: 5 },
-    reviewCount: { type: Number, default: 28 },
   },
   { timestamps: true }
 );

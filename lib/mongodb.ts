@@ -6,7 +6,6 @@ interface MongooseCache {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var mongooseCache: MongooseCache | undefined;
 }
 
@@ -23,31 +22,60 @@ export function isProductionRuntime(): boolean {
   return process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
 }
 
+/**
+ * Connect to MongoDB with a cached connection.
+ *
+ * Important: a settled connect promise is never reused. If MongoDB has
+ * disconnected (readyState !== 1), stale handles are dropped and a fresh
+ * connection is opened instead of falsely reporting "connected".
+ */
 export async function connectToDatabase(): Promise<{ isConnected: boolean; error?: string }> {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     return { isConnected: false, error: "MONGODB_URI is not configured" };
   }
 
-  if (cached.conn && mongoose.connection.readyState === 1) {
+  const state = mongoose.connection.readyState;
+
+  if (state === 1 && cached.conn) {
     return { isConnected: true };
   }
 
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(uri, {
-      bufferCommands: false,
-      serverSelectionTimeoutMS: 5000,
-      maxPoolSize: 10,
-    });
+  // A connection attempt is already in flight — wait for it instead of starting another.
+  if (state === 2 && cached.promise) {
+    const inFlight = cached.promise;
+    try {
+      cached.conn = await inFlight;
+      return { isConnected: true };
+    } catch (err: unknown) {
+      if (cached.promise === inFlight) cached.promise = null;
+      cached.conn = null;
+      const message = err instanceof Error ? err.message : "MongoDB connection failed";
+      console.error("[MongoDB] Connection error:", message);
+      return { isConnected: false, error: message };
+    }
   }
+
+  // Disconnected / disconnecting / stale cache → reset and reconnect.
+  cached.conn = null;
+  cached.promise = null;
+
+  const promise = mongoose.connect(uri, {
+    bufferCommands: false,
+    serverSelectionTimeoutMS: 5000,
+    maxPoolSize: 10,
+  });
+  cached.promise = promise;
 
   try {
-    cached.conn = await cached.promise;
+    cached.conn = await promise;
+    // The connection is live now; future calls use the readyState fast path.
+    if (cached.promise === promise) cached.promise = null;
     return { isConnected: true };
-  } catch (err: any) {
-    cached.promise = null;
+  } catch (err: unknown) {
+    if (cached.promise === promise) cached.promise = null;
     cached.conn = null;
-    const message = err?.message || "MongoDB connection failed";
+    const message = err instanceof Error ? err.message : "MongoDB connection failed";
     console.error("[MongoDB] Connection error:", message);
     return { isConnected: false, error: message };
   }

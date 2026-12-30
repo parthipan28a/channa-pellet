@@ -1,23 +1,30 @@
 import { NextResponse } from "next/server";
-import connectToDatabase from "@/lib/mongodb";
+import connectToDatabase, { isProductionRuntime } from "@/lib/mongodb";
+import { isEmailConfigured } from "@/lib/email";
+import { isRazorpayConfigured } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const { isConnected, error } = await connectToDatabase();
-  const emailConfigured = Boolean(
-    process.env.RESEND_API_KEY &&
-      (process.env.ADMIN_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL)
-  );
+  const production = isProductionRuntime();
+  // In production the database is mandatory. Locally, the dev-only in-memory
+  // store keeps the app usable without MongoDB, so health stays green.
+  const ok = isConnected || !production;
 
   return NextResponse.json(
     {
-      ok: isConnected,
-      database: isConnected ? "connected" : "disconnected",
-      databaseError: isConnected ? undefined : error || "Not connected",
-      emailConfigured,
+      ok,
+      database: isConnected ? "connected" : production ? "disconnected" : "in-memory (dev)",
+      databaseError: isConnected
+        ? undefined
+        : production
+          ? "unavailable"
+          : error || "Not connected",
+      emailConfigured: isEmailConfigured(),
+      paymentsConfigured: isRazorpayConfigured(),
       environment: process.env.VERCEL ? "vercel" : process.env.NODE_ENV || "development",
     },
-    { status: isConnected ? 200 : 503 }
+    { status: ok ? 200 : 503 }
   );
 }

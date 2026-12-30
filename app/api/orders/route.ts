@@ -1,74 +1,57 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAllOrders, getUserOrders, createNewOrder } from "@/lib/store";
-import { getUserFromRequest } from "@/lib/auth";
+import { getAllOrders, getUserOrders, placeOrder, priceOrder } from "@/lib/store";
+import { requireUserApi, getSessionUser } from "@/lib/session";
+import { apiError, handleApiError, parseBody } from "@/lib/api";
+import { createCodOrderSchema } from "@/lib/validation";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { notifyOrderReceived } from "@/lib/order-notifications";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const user = getUserFromRequest(req);
-    if (!user) {
-      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-    }
-
+    const user = await requireUserApi(req);
     const orders =
       user.role === "admin"
         ? await getAllOrders()
         : await getUserOrders(user.userId, user.email);
-
     return NextResponse.json({ orders });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to load orders" }, { status: 500 });
+  } catch (error) {
+    return handleApiError(error, "orders/list");
   }
 }
 
+/**
+ * Create a Cash on Delivery order. Prices, shipping, totals and stock are
+ * always resolved server-side from the live catalog.
+ */
 export async function POST(req: NextRequest) {
   try {
-    const user = getUserFromRequest(req);
-    const body = await req.json();
-    const customer = body?.customer;
-
-    if (
-      !customer ||
-      !customer.name?.trim() ||
-      !customer.email?.trim() ||
-      !customer.phone?.trim() ||
-      !customer.address?.trim() ||
-      !customer.city?.trim() ||
-      !customer.state?.trim() ||
-      !customer.pincode?.trim() ||
-      !Array.isArray(body.products) ||
-      body.products.length === 0
-    ) {
-      return NextResponse.json(
-        { error: "Please provide valid customer shipping details and at least one product." },
-        { status: 400 }
-      );
+    const ip = getClientIp(req);
+    const limit = rateLimit(`orders:create:${ip}`, 10, 60_000);
+    if (!limit.ok) {
+      return apiError("Too many order attempts. Please wait a moment and try again.", 429);
     }
 
-    const order = await createNewOrder({
-      customer: {
-        name: customer.name.trim(),
-        email: customer.email.trim().toLowerCase(),
-        phone: customer.phone.trim(),
-        address: customer.address.trim(),
-        city: customer.city.trim(),
-        state: customer.state.trim(),
-        pincode: customer.pincode.trim(),
-        notes: customer.notes?.trim() || "",
-      },
-      products: body.products,
-      paymentMethod: body.paymentMethod === "online" ? "online" : "cod",
-      user: user?.userId || null,
+    const body = await parseBody(req, createCodOrderSchema);
+    const user = await getSessionUser(req);
+
+    const priced = await priceOrder(body.products);
+    const order = await placeOrder({
+      customer: body.customer,
+      items: priced.items,
+      subtotal: priced.subtotal,
+      shipping: priced.shipping,
+      total: priced.total,
+      paymentMethod: "cod",
+      orderStatus: "Confirmed",
+      userId: user?.userId || null,
     });
 
+    await notifyOrderReceived(order);
+
     return NextResponse.json({ success: true, order }, { status: 201 });
-  } catch (error: any) {
-    const isClientErr =
-      error?.message?.includes("Insufficient stock") ||
-      error?.message?.includes("Product not found") ||
-      error?.message?.includes("valid product");
-    return NextResponse.json(
-      { error: error.message || "Failed to place order" },
-      { status: isClientErr ? 400 : 500 }
-    );
+  } catch (error) {
+    return handleApiError(error, "orders/create");
   }
 }

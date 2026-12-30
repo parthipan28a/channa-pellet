@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Star, ShoppingBag, ArrowRight, ShieldCheck, Check } from "lucide-react";
+import { Star, ShoppingBag, ShieldCheck, Check } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
 import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
@@ -29,12 +29,17 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const [added, setAdded] = React.useState(false);
 
-  const productId = product._id || product.id || product.slug || "channa-pellet";
   const slug = product.slug || "channa-pellet";
+  const stock = Math.max(0, Number(product.stock ?? 0));
+  const inStock = stock > 0;
+  const reviewCount = Number(product.reviewCount || 0);
+  const rating = Number(product.rating || 0);
+  const mrp = Number(product.originalPrice || product.mrp || 0);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!inStock) return;
     addToCart(product, 1);
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
@@ -47,15 +52,22 @@ export default function ProductCard({ product }: ProductCardProps) {
         <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#E9DFC5] text-[#493B2D] border border-gold-500/30 shadow-sm">
           {product.weight || "250g"} Pouch
         </span>
-        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold text-[#173D2B] bg-[#EAF1E9] border border-[#173D2B]/20 flex items-center gap-1">
+        <span
+          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1 ${
+            inStock
+              ? "text-[#173D2B] bg-[#EAF1E9] border-[#173D2B]/20"
+              : "text-red-700 bg-red-50 border-red-200"
+          }`}
+        >
           <ShieldCheck className="w-3 h-3" />
-          In Stock
+          {inStock ? "In Stock" : "Out of Stock"}
         </span>
       </div>
 
       {/* Product Image Area */}
       <Link href={`/product/${slug}`} className="relative block pt-10 pb-4 px-6 bg-[#F5F0E4]">
         <div className="relative w-full aspect-[4/5] max-h-64 mx-auto flex items-center justify-center transition-transform duration-500 group-hover:scale-105">
+          { }
           <img
             src={getProductImageSrc(product.image)}
             alt={product.name}
@@ -69,15 +81,28 @@ export default function ProductCard({ product }: ProductCardProps) {
       {/* Content Area */}
       <div className="p-5 flex-1 flex flex-col justify-between border-t border-[#E9DFC5] bg-white">
         <div>
-          {/* Star Rating */}
+          {/* Star Rating — only real, approved reviews */}
           <div className="flex items-center gap-1.5 mb-2">
-            <div className="flex text-gold-400">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-3.5 h-3.5 fill-gold-400 text-gold-400" />
+            <div className="flex text-gold-400" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star
+                  key={n}
+                  className={`w-3.5 h-3.5 ${
+                    reviewCount > 0 && n <= Math.round(rating)
+                      ? "fill-gold-400 text-gold-400"
+                      : "text-[#D8CFB9]"
+                  }`}
+                />
               ))}
             </div>
-            <span className="text-xs font-bold text-white">{product.rating || 4.9}</span>
-            <span className="text-xs text-slate-400">({product.reviewCount || 34})</span>
+            {reviewCount > 0 ? (
+              <>
+                <span className="text-xs font-bold text-white">{rating.toFixed(1)}</span>
+                <span className="text-xs text-slate-400">({reviewCount})</span>
+              </>
+            ) : (
+              <span className="text-xs text-slate-400">No reviews yet</span>
+            )}
           </div>
 
           {/* Product Name */}
@@ -102,16 +127,20 @@ export default function ProductCard({ product }: ProductCardProps) {
             <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Selling price</span>
             <div className="flex items-baseline gap-2">
               <span className="text-xl font-black text-white">₹{product.price}</span>
+              {mrp > product.price && (
+                <span className="text-xs text-slate-400 line-through">₹{mrp}</span>
+              )}
             </div>
-            <span className="text-[10px] text-[#493B2D] font-semibold block">Net {product.weight || "250g"} Pack</span>
-            {product.mrp && (
-              <span className="text-[10px] text-slate-400 font-medium block">MRP ₹{product.mrp}</span>
-            )}
+            <span className="text-[10px] text-[#493B2D] font-semibold block">
+              Net {product.weight || "250g"} Pack
+            </span>
           </div>
 
           <button
+            type="button"
             onClick={handleQuickAdd}
-            className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-md ${
+            disabled={!inStock}
+            className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
               added
                 ? "bg-emerald-500 text-black shadow-emerald-500/30"
                 : "bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-amber-400 text-black shadow-gold-500/30"
@@ -125,7 +154,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             ) : (
               <>
                 <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Add</span>
+                <span>{inStock ? "Add" : "Sold Out"}</span>
               </>
             )}
           </button>

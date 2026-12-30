@@ -157,7 +157,7 @@ export default function CartPage() {
 
               <div className="pt-2 text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Cash on Delivery Available</span>
+                <span>Secure Checkout • COD &amp; Online Payment</span>
               </div>
             </div>
           </div>

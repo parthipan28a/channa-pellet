@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllProducts, getAllOrders, getAllUsers, getNotifications } from "@/lib/store";
-import { getUserFromRequest } from "@/lib/auth";
+import { requireAdminApi } from "@/lib/session";
+import { handleApiError } from "@/lib/api";
+import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const user = getUserFromRequest(req);
-    if (!user || user.role !== "admin") {
-      return NextResponse.json({ error: "Admin authorization required" }, { status: 403 });
-    }
+    await requireAdminApi(req);
 
     const [products, orders, users, notifications] = await Promise.all([
       getAllProducts(false),
@@ -16,10 +17,26 @@ export async function GET(req: NextRequest) {
       getNotifications(),
     ]);
 
-    const totalSales = orders
-      .filter((o: any) => o.orderStatus !== "Cancelled")
-      .reduce((sum: number, o: any) => sum + (o.total || 0), 0);
-    const lowStockProducts = products.filter((p: any) => (p.stock ?? 0) <= 15);
+    // Realised revenue: paid online orders (not cancelled) and COD orders
+    // that have been paid/marked delivered. Pending COD is not "sales" yet.
+    const realisedOrders = orders.filter(
+      (o: any) =>
+        o.orderStatus !== "Cancelled" &&
+        (o.paymentStatus === "completed" ||
+          (o.paymentMethod === "cod" && o.orderStatus === "Delivered"))
+    );
+    const totalSales = realisedOrders.reduce(
+      (sum: number, o: any) => sum + (Number(o.total) || 0),
+      0
+    );
+
+    const pendingPayments = orders.filter(
+      (o: any) => o.orderStatus !== "Cancelled" && o.paymentStatus === "pending"
+    );
+
+    const lowStockProducts = products.filter(
+      (p: any) => (Number(p.stock) || 0) <= LOW_STOCK_THRESHOLD
+    );
     const unreadNotifications = notifications.filter((n: any) => !n.isRead).length;
 
     return NextResponse.json({
@@ -28,11 +45,17 @@ export async function GET(req: NextRequest) {
         totalProducts: products.length,
         totalUsers: users.length,
         totalSales,
+        paidOrders: realisedOrders.length,
+        pendingPaymentsCount: pendingPayments.length,
+        pendingPaymentsAmount: pendingPayments.reduce(
+          (sum: number, o: any) => sum + (Number(o.total) || 0),
+          0
+        ),
         lowStockCount: lowStockProducts.length,
         unreadNotifications,
       },
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return handleApiError(error, "admin/stats");
   }
 }

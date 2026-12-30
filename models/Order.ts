@@ -1,7 +1,9 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/constants";
 
 export interface IOrderItem {
   productId: string;
+  slug?: string;
   name: string;
   price: number;
   quantity: number;
@@ -21,7 +23,7 @@ export interface ICustomerDetails {
 }
 
 export interface IOrder extends Document {
-  user?: mongoose.Types.ObjectId | string;
+  user?: mongoose.Types.ObjectId | string | null;
   orderNumber: string;
   customer: ICustomerDetails;
   products: IOrderItem[];
@@ -31,6 +33,14 @@ export interface IOrder extends Document {
   total: number;
   paymentMethod: "cod" | "online";
   paymentStatus: "pending" | "completed" | "failed";
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  checkoutTokenHash?: string;
+  paymentError?: string;
+  paidAt?: Date;
+  refundStatus?: "none" | "pending" | "completed" | "failed";
+  refundId?: string;
+  refundedAt?: Date;
   orderStatus: "Pending" | "Confirmed" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
   trackingNumber?: string;
   createdAt: Date;
@@ -40,11 +50,12 @@ export interface IOrder extends Document {
 const OrderItemSchema = new Schema<IOrderItem>(
   {
     productId: { type: String, required: true },
+    slug: { type: String, default: "" },
     name: { type: String, required: true },
-    price: { type: Number, required: true },
-    quantity: { type: Number, required: true, min: 1 },
+    price: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1, max: 50 },
     image: { type: String, required: true },
-    weight: { type: String, default: "100g" },
+    weight: { type: String, default: "250g" },
   },
   { _id: false }
 );
@@ -52,7 +63,7 @@ const OrderItemSchema = new Schema<IOrderItem>(
 const CustomerDetailsSchema = new Schema<ICustomerDetails>(
   {
     name: { type: String, required: true },
-    email: { type: String, required: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
     phone: { type: String, required: true },
     address: { type: String, required: true },
     city: { type: String, required: true },
@@ -65,29 +76,45 @@ const CustomerDetailsSchema = new Schema<ICustomerDetails>(
 
 const OrderSchema = new Schema<IOrder>(
   {
-    user: { type: Schema.Types.ObjectId, ref: "User", required: false },
+    user: { type: Schema.Types.ObjectId, ref: "User", required: false, default: null },
     orderNumber: { type: String, required: true, unique: true },
     customer: { type: CustomerDetailsSchema, required: true },
-    products: [OrderItemSchema],
+    products: { type: [OrderItemSchema], required: true },
     quantities: { type: Number, required: true, min: 1 },
-    subtotal: { type: Number, required: true },
-    shipping: { type: Number, default: 0 },
-    total: { type: Number, required: true },
-    paymentMethod: { type: String, enum: ["cod", "online"], default: "cod" },
+    subtotal: { type: Number, required: true, min: 0 },
+    shipping: { type: Number, default: 0, min: 0 },
+    total: { type: Number, required: true, min: 0 },
+    paymentMethod: { type: String, enum: PAYMENT_METHODS, default: "cod" },
     paymentStatus: {
       type: String,
-      enum: ["pending", "completed", "failed"],
+      enum: PAYMENT_STATUSES,
       default: "pending",
     },
+    razorpayOrderId: { type: String, unique: true, sparse: true },
+    razorpayPaymentId: { type: String, default: "" },
+    checkoutTokenHash: { type: String, default: "", select: false },
+    paymentError: { type: String, default: "" },
+    paidAt: { type: Date },
+    refundStatus: {
+      type: String,
+      enum: ["none", "pending", "completed", "failed"],
+      default: "none",
+    },
+    refundId: { type: String, default: "" },
+    refundedAt: { type: Date },
     orderStatus: {
       type: String,
-      enum: ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"],
+      enum: ORDER_STATUSES,
       default: "Pending",
     },
     trackingNumber: { type: String, default: "" },
   },
   { timestamps: true }
 );
+
+OrderSchema.index({ user: 1, createdAt: -1 });
+OrderSchema.index({ "customer.email": 1, createdAt: -1 });
+OrderSchema.index({ createdAt: -1 });
 
 export const Order: Model<IOrder> =
   mongoose.models.Order || mongoose.model<IOrder>("Order", OrderSchema);

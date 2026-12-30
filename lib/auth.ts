@@ -1,25 +1,30 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { NextRequest } from "next/server";
+
+export const AUTH_COOKIE_NAME = "auth_token";
+export const AUTH_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 const MIN_PRODUCTION_JWT_SECRET_BYTES = 32;
+const JWT_ALGORITHM = "HS256" as const;
 
-function getJwtSecret(): string {
+function isProductionRuntime(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+}
+
+export function assertJwtSecretConfigured(): void {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
     throw new Error("JWT_SECRET must be configured.");
   }
 
-  const isProduction = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
-  if (isProduction && Buffer.byteLength(secret, "utf8") < MIN_PRODUCTION_JWT_SECRET_BYTES) {
+  if (isProductionRuntime() && Buffer.byteLength(secret, "utf8") < MIN_PRODUCTION_JWT_SECRET_BYTES) {
     throw new Error("JWT_SECRET must be at least 32 bytes in production.");
   }
-
-  return secret;
 }
 
-export function assertJwtSecretConfigured(): void {
-  getJwtSecret();
+function getJwtSecret(): string {
+  assertJwtSecretConfigured();
+  return process.env.JWT_SECRET as string;
 }
 
 export interface TokenPayload {
@@ -39,30 +44,41 @@ export async function comparePassword(password: string, hashed: string): Promise
 }
 
 export function signToken(payload: TokenPayload): string {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: "7d" });
+  return jwt.sign(payload, getJwtSecret(), {
+    algorithm: JWT_ALGORITHM,
+    expiresIn: AUTH_COOKIE_MAX_AGE_SECONDS,
+  });
 }
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, getJwtSecret()) as TokenPayload;
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: [JWT_ALGORITHM] });
+    if (typeof decoded === "string" || !decoded || typeof decoded !== "object") return null;
+    const { userId, email, role, name } = decoded as Partial<TokenPayload>;
+    if (!userId || !email || (role !== "user" && role !== "admin") || !name) return null;
+    return { userId, email, role, name };
   } catch {
     return null;
   }
 }
 
-export function getUserFromRequest(req: NextRequest): TokenPayload | null {
-  // Check Authorization header first
-  const authHeader = req.headers.get("authorization");
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const token = authHeader.split(" ")[1];
-    return verifyToken(token);
-  }
+export function authCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: isProductionRuntime(),
+    sameSite: "lax" as const,
+    maxAge: AUTH_COOKIE_MAX_AGE_SECONDS,
+    path: "/",
+  };
+}
 
-  // Check auth_token cookie
-  const cookie = req.cookies.get("auth_token");
-  if (cookie && cookie.value) {
-    return verifyToken(cookie.value);
-  }
-
-  return null;
+export function clearAuthCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: isProductionRuntime(),
+    sameSite: "lax" as const,
+    expires: new Date(0),
+    maxAge: 0,
+    path: "/",
+  };
 }
