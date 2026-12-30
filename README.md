@@ -2,6 +2,13 @@
 
 A production-ready e-commerce web application for **CHANNA PELLET** — a 250g resealable pouch of 2mm slow-sinking fish food formulated for snakehead (*Channa*) species — with Cash on Delivery and online payments via **Razorpay**.
 
+## Live Demo
+
+- **Storefront:** https://replace-degrees-assumes-book.trycloudflare.com
+- **Admin panel:** https://replace-degrees-assumes-book.trycloudflare.com/admin
+
+> The live demo is self-hosted on a Windows machine (local MongoDB + Cloudflare quick tunnel) — see [Self-hosting on Windows](#self-hosting-on-windows-local-mongodb--cloudflare-quick-tunnel). A quick-tunnel URL changes whenever `cloudflared` restarts, so update this link if the tunnel is restarted. The storefront accepts Cash on Delivery orders by default; online payments (Razorpay) and email (Resend) are enabled once their environment keys are configured.
+
 ---
 
 ## Tech Stack
