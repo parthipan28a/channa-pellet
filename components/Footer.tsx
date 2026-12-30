@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Send, CheckCircle2, Shield, Heart, Fish, PackageCheck, Truck } from "lucide-react";
+import { Send, CheckCircle2, Shield, Fish, PackageCheck, Truck } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 
 export default function Footer() {
@@ -119,6 +119,7 @@ export default function Footer() {
             <li><Link href="/faq" className="hover:text-gold-400 transition-colors">Feeding FAQ</Link></li>
             <li><Link href="/contact" className="hover:text-gold-400 transition-colors">Contact Support</Link></li>
             <li><Link href="/account/orders" className="hover:text-gold-400 transition-colors">Track Your Order</Link></li>
+            <li><Link href="/shipping" className="hover:text-gold-400 transition-colors">Shipping &amp; Delivery</Link></li>
             <li><Link href="/login" className="hover:text-gold-400 transition-colors">Account Login</Link></li>
             <li><Link href="/admin" className="text-gold-400/80 hover:text-gold-400 transition-colors font-medium">Admin Portal</Link></li>
           </ul>
@@ -167,9 +168,9 @@ export default function Footer() {
             &copy; {new Date().getFullYear()} CHANNA PELLET. All rights reserved. Premium Fish Nutrition.
           </div>
           <div className="flex items-center gap-6">
-            <Link href="/faq" className="hover:text-slate-300">Privacy Policy</Link>
-            <Link href="/faq" className="hover:text-slate-300">Terms of Service</Link>
-            <Link href="/contact" className="hover:text-slate-300">Shipping Policy</Link>
+            <Link href="/privacy" className="hover:text-slate-300">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-slate-300">Terms of Service</Link>
+            <Link href="/shipping" className="hover:text-slate-300">Shipping Policy</Link>
           </div>
         </div>
       </div>

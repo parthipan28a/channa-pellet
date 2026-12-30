@@ -5,11 +5,11 @@ import { getAllProducts } from "@/lib/store";
 import { withChannaPelletDetails } from "@/lib/product-details";
 import { Sparkles } from "lucide-react";
 
-// Revalidate every 60s enables Next.js to pre-render and prefetch instantly
-export const revalidate = 60;
+// Inventory, prices and ratings are live data, so never serve a cached page.
+export const dynamic = "force-dynamic";
 
 export default async function ShopPage() {
-  const products = (await getAllProducts(true)).map(withChannaPelletDetails);
+  const products = (await getAllProducts(false)).map(withChannaPelletDetails);
 
   return (
     <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

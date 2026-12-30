@@ -1,15 +1,18 @@
 import "server-only";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { verifyToken } from "@/lib/auth";
+import { getServerSessionUser } from "@/lib/session";
 
+/**
+ * Guard for admin server components. Reads the cookie, verifies the token and
+ * re-checks the live user record so role changes take effect immediately.
+ */
 export async function requireAdmin() {
-  const token = (await cookies()).get("auth_token")?.value;
-  const user = token ? verifyToken(token) : null;
+  const user = await getServerSessionUser();
 
   if (!user || user.role !== "admin") {
-    redirect("/login");
+    if (!user) redirect("/login?next=/admin");
+    redirect("/account");
   }
 
   return user;

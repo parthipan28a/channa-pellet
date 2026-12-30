@@ -1,7 +1,6 @@
 import BackButton from "@/components/BackButton";
 import React from "react";
-import Link from "next/link";
-import { Fish, ShieldCheck, Heart, Sparkles, Award } from "lucide-react";
+import { Fish, ShieldCheck, Sparkles, Award } from "lucide-react";
 import { CHANNA_PELLET_POSTER_IMAGE } from "@/lib/product-images";
 
 export default function AboutPage() {

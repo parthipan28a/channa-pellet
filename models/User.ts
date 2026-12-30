@@ -28,7 +28,7 @@ const UserSchema = new Schema<IUser>(
       match: [/^\S+@\S+\.\S+$/, "Please use a valid email address"],
     },
     phone: { type: String, default: "" },
-    password: { type: String, required: [true, "Password is required"], minlength: 6 },
+    password: { type: String, required: [true, "Password is required"], minlength: 8, select: false },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     address: {
       street: { type: String, default: "" },

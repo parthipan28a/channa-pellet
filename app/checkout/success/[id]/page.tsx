@@ -1,59 +1,268 @@
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2, Package, ArrowRight } from "lucide-react";
-import { getOrderById } from "@/lib/store";
+import {
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Package,
+  ArrowRight,
+  Truck,
+  ShieldCheck,
+} from "lucide-react";
+import { getOrderById, getOrderForSuccess } from "@/lib/store";
+import { getServerSessionUser } from "@/lib/session";
+import { formatCurrency } from "@/lib/pricing";
+import { STORE } from "@/lib/constants";
+import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
+import SuccessPoller from "./SuccessPoller";
 
 export const dynamic = "force-dynamic";
 
 interface SuccessPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
 }
 
-export default async function OrderSuccessPage({ params }: SuccessPageProps) {
+export default async function OrderSuccessPage({ params, searchParams }: SuccessPageProps) {
   const { id } = await params;
-  const order = await getOrderById(id);
+  const query = await searchParams;
+  const token = typeof query.token === "string" ? query.token : undefined;
+
+  let order = await getOrderForSuccess(id, token);
+
+  // Signed-in owners can also open the page from their order history.
+  if (!order) {
+    const user = await getServerSessionUser();
+    if (user) {
+      const candidate = await getOrderById(id);
+      const isOwner =
+        candidate &&
+        ((candidate.user && String(candidate.user) === user.userId) ||
+          String(candidate.customer?.email || "").toLowerCase() === user.email.toLowerCase());
+      if (isOwner) order = candidate;
+    }
+  }
+
+  if (!order) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-6">
+        <div className="w-20 h-20 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mx-auto text-red-500">
+          <XCircle className="w-10 h-10" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-black text-white">Order not found</h1>
+          <p className="text-sm text-slate-300">
+            We couldn&apos;t find this order. The link may be incomplete or the order may belong to
+            another account. If you placed an order and need help, contact us at{" "}
+            <a
+              href={`mailto:${STORE.supportEmail}`}
+              className="text-aqua-neon font-semibold hover:underline"
+            >
+              {STORE.supportEmail}
+            </a>
+            .
+          </p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-4 pt-2">
+          <Link href="/" className="btn-primary py-3 px-6 text-xs uppercase tracking-wider font-bold">
+            Return to Home
+          </Link>
+          <Link href="/account/orders" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
+            My Orders
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isOnline = order.paymentMethod === "online";
+  const cancelled = order.orderStatus === "Cancelled";
+  const paid = order.paymentStatus === "completed";
+  const pendingPayment = isOnline && !paid && !cancelled;
+
+  const heading = cancelled
+    ? "Order Cancelled"
+    : paid && isOnline
+      ? "Payment Received — Order Confirmed!"
+      : pendingPayment
+        ? "Payment Pending"
+        : "Order Confirmed!";
+
+  const subheading = cancelled
+    ? isOnline && paid
+      ? "Your order was cancelled. A refund for this paid order is being processed by our team."
+      : "This order was cancelled and no payment was collected. You can place a new order anytime."
+    : pendingPayment
+      ? "We haven't received your payment confirmation yet. If you completed the payment, this page will update automatically in a few seconds."
+      : isOnline
+        ? "Thank you for your payment! Your Channa Pellet order is confirmed and will be prepared for dispatch."
+        : "Thank you for ordering with CHANNA PELLET. You can pay by cash or UPI when your order is delivered.";
+
+  const items = Array.isArray(order.products) ? order.products : [];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-6">
-      <div className="w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mx-auto text-emerald-400">
-        <CheckCircle2 className="w-10 h-10" />
+    <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16 space-y-8">
+      {pendingPayment && <SuccessPoller />}
+
+      <div className="text-center space-y-5">
+        <div
+          className={`w-20 h-20 rounded-full border flex items-center justify-center mx-auto ${
+            cancelled
+              ? "bg-red-500/10 border-red-500/40 text-red-500"
+              : pendingPayment
+                ? "bg-amber-500/10 border-amber-500/40 text-amber-500"
+                : "bg-emerald-500/20 border-emerald-500/40 text-emerald-500"
+          }`}
+        >
+          {cancelled ? (
+            <XCircle className="w-10 h-10" />
+          ) : pendingPayment ? (
+            <Clock className="w-10 h-10" />
+          ) : (
+            <CheckCircle2 className="w-10 h-10" />
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <h1 className="text-3xl font-black text-white">{heading}</h1>
+          <p className="text-sm text-slate-300 max-w-xl mx-auto">{subheading}</p>
+          {pendingPayment && (
+            <p className="text-xs text-slate-400">This page refreshes automatically while we wait.</p>
+          )}
+        </div>
       </div>
 
-      <div>
-        <h1 className="text-3xl font-black text-white">Order Confirmed!</h1>
-        <p className="text-sm text-slate-300 mt-2">
-          Thank you for ordering with CHANNA PELLET. Your fish food order is registered.
-        </p>
+      <div className="p-6 rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 space-y-5 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
+            <span className="text-slate-400">Order Reference</span>
+            <span className="font-bold text-aqua-neon text-sm">{order.orderNumber}</span>
+          </div>
+          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
+            <span className="text-slate-400">Payment Method</span>
+            <span className="font-bold text-white flex items-center gap-1.5">
+              {isOnline ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Online Payment (Razorpay)
+                </>
+              ) : (
+                <>
+                  <Truck className="w-3.5 h-3.5 text-gold-400" /> Cash on Delivery
+                </>
+              )}
+            </span>
+          </div>
+          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
+            <span className="text-slate-400">Order Status</span>
+            <span className="font-bold text-white">{order.orderStatus}</span>
+          </div>
+          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
+            <span className="text-slate-400">Payment Status</span>
+            <span
+              className={`font-bold capitalize ${
+                paid
+                  ? "text-emerald-500"
+                  : cancelled || order.paymentStatus === "failed"
+                    ? "text-red-500"
+                    : "text-amber-500"
+              }`}
+            >
+              {paid
+                ? "Paid"
+                : order.paymentStatus === "failed"
+                  ? "Failed / Not Paid"
+                  : "Pending"}
+            </span>
+          </div>
+        </div>
+
+        {order.razorpayPaymentId && (
+          <div className="text-[11px] text-slate-500 border-t border-aquatic-800 pt-3">
+            Razorpay Payment ID: <span className="font-mono">{order.razorpayPaymentId}</span>
+          </div>
+        )}
+
+        <div className="border-t border-aquatic-800 pt-4 space-y-2">
+          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <Package className="w-4 h-4 text-gold-400" /> Order Items
+          </h2>
+          <div className="divide-y divide-aquatic-800/70">
+            {items.map((item: any, idx: number) => (
+              <div key={idx} className="py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  { }
+                  <img
+                    src={getProductImageSrc(item.image)}
+                    alt={item.name}
+                    className={`w-10 h-10 rounded bg-aquatic-950 p-0.5 ${getProductImageFit(item.image)}`}
+                  />
+                  <div>
+                    <div className="font-bold text-white">{item.name}</div>
+                    <div className="text-slate-400">
+                      {item.weight || "250g"} &bull; Qty: {item.quantity}
+                    </div>
+                  </div>
+                </div>
+                <span className="font-bold text-white">
+                  {formatCurrency(Number(item.price) * Number(item.quantity))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-aquatic-800 pt-4 space-y-1.5">
+          <div className="flex justify-between text-slate-400">
+            <span>Subtotal</span>
+            <span className="font-semibold text-white">{formatCurrency(order.subtotal)}</span>
+          </div>
+          <div className="flex justify-between text-slate-400">
+            <span>Shipping</span>
+            <span className="font-semibold text-white">
+              {Number(order.shipping) === 0 ? "FREE" : formatCurrency(order.shipping)}
+            </span>
+          </div>
+          <div className="flex justify-between text-base font-black text-white pt-2 border-t border-aquatic-800">
+            <span>Total {paid || !isOnline ? "Amount" : "Payable"}</span>
+            <span className="text-gold-400">{formatCurrency(order.total)}</span>
+          </div>
+        </div>
+
+        {order.customer && (
+          <div className="border-t border-aquatic-800 pt-4 text-[11px] text-slate-400 leading-relaxed">
+            <span className="font-bold text-white block mb-1">Delivery Address</span>
+            {order.customer.name}, {order.customer.address}, {order.customer.city},{" "}
+            {order.customer.state} - {order.customer.pincode}
+            <br />
+            Phone: {order.customer.phone} &bull; Email: {order.customer.email}
+          </div>
+        )}
       </div>
 
-      <div className="p-6 rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 text-left space-y-4 text-xs">
-        <div className="flex justify-between border-b border-aquatic-800 pb-3">
-          <span className="text-slate-400">Order Reference</span>
-          <span className="font-bold text-aqua-neon">{order?.orderNumber || id}</span>
-        </div>
-        <div className="flex justify-between border-b border-aquatic-800 pb-3">
-          <span className="text-slate-400">Payment Method</span>
-          <span className="font-bold text-white uppercase">{order?.paymentMethod || "Cash on Delivery"}</span>
-        </div>
-        <div className="flex justify-between border-b border-aquatic-800 pb-3">
-          <span className="text-slate-400">Total Amount</span>
-          <span className="font-bold text-gold-400">₹{order?.total || 299}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-slate-400">Status</span>
-          <span className="px-2 py-0.5 rounded bg-emerald-400/10 text-emerald-400 font-bold">
-            {order?.orderStatus || "Confirmed"}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex justify-center gap-4 pt-4">
-        <Link href="/" className="btn-primary py-3 px-6 text-xs uppercase tracking-wider font-bold">
-          Return to Home
-        </Link>
-        <Link href="/shop" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
-          Shop More
-        </Link>
+      <div className="flex flex-wrap justify-center gap-4 pt-2">
+        {cancelled ? (
+          <>
+            <Link href="/shop" className="btn-primary py-3 px-6 text-xs uppercase tracking-wider font-bold">
+              Try Again
+            </Link>
+            <Link href="/" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
+              Return to Home
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link href="/" className="btn-primary py-3 px-6 text-xs uppercase tracking-wider font-bold inline-flex items-center gap-2">
+              <span>Return to Home</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+            <Link href="/shop" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
+              Shop More
+            </Link>
+            <Link href="/account/orders" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
+              My Orders
+            </Link>
+          </>
+        )}
       </div>
     </div>
   );

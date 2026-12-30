@@ -19,11 +19,14 @@ import { getAllProducts, getReviewsForProduct } from "@/lib/store";
 import { withChannaPelletDetails } from "@/lib/product-details";
 import { CHANNA_PELLET_POSTER_IMAGE } from "@/lib/product-images";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const products = (await getAllProducts(true)).map(withChannaPelletDetails);
+  const products = (await getAllProducts(false)).map(withChannaPelletDetails);
   const reviews = await getReviewsForProduct("channa-pellet");
+  const primaryProduct = products.find((p: any) => p.slug === "channa-pellet") || products[0];
+  const primaryRating = Number(primaryProduct?.rating || 0);
+  const primaryReviewCount = Number(primaryProduct?.reviewCount || 0);
 
   const benefitsList = [
     {
@@ -123,8 +126,14 @@ export default async function HomePage() {
                   <div className="text-xs text-aquatic-300">Net Weight</div>
                 </div>
                 <div>
-                  <div className="text-lg font-black text-gold-400">★ 4.9/5</div>
-                  <div className="text-xs text-aquatic-300">Customer Rating</div>
+                  <div className="text-lg font-black text-gold-400">
+                    {primaryReviewCount > 0 ? `★ ${primaryRating.toFixed(1)}/5` : "New"}
+                  </div>
+                  <div className="text-xs text-aquatic-300">
+                    {primaryReviewCount > 0
+                      ? `Customer Rating (${primaryReviewCount})`
+                      : "No reviews yet"}
+                  </div>
                 </div>
                 <div>
                   <div className="text-lg font-black text-aqua-neon">Non-Clouding</div>
@@ -161,11 +170,18 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center">
-            {products.slice(0, 3).map((prod: any) => (
-              <ProductCard key={prod._id || prod.slug} product={prod} />
-            ))}
-          </div>
+          {products.length === 0 ? (
+            <div className="p-12 text-center rounded-2xl bg-aquatic-850/80 border border-aquatic-700/60">
+              <p className="text-sm font-bold text-white">No products are available right now.</p>
+              <p className="text-xs text-slate-400 mt-1">Please check back soon.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center">
+              {products.slice(0, 3).map((prod: any) => (
+                <ProductCard key={prod._id || prod.slug} product={prod} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -293,32 +309,54 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {reviews.map((rev: any) => (
-              <div
-                key={rev._id}
-                className="p-6 rounded-2xl bg-aquatic-850/70 border border-aquatic-700/60 shadow-lg flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center gap-1 text-gold-400 mb-3">
-                    {[...Array(rev.rating || 5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-gold-400" />
-                    ))}
-                  </div>
-                  <p className="text-xs text-slate-300 italic leading-relaxed">
-                    &ldquo;{rev.comment}&rdquo;
-                  </p>
-                </div>
-                <div className="mt-6 pt-4 border-t border-aquatic-800/80 flex items-center justify-between">
+          {reviews.length === 0 ? (
+            <div className="max-w-xl mx-auto p-8 text-center rounded-2xl bg-aquatic-850/70 border border-aquatic-700/60 space-y-3">
+              <Star className="w-8 h-8 text-gold-400 mx-auto" />
+              <p className="text-sm font-bold text-white">No customer reviews yet</p>
+              <p className="text-xs text-slate-400">
+                Reviews appear here after they are submitted by verified customers and approved.
+                Ordered before?{" "}
+                <Link href="/product/channa-pellet" className="text-aqua-neon font-bold hover:underline">
+                  Share your experience
+                </Link>
+                .
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {reviews.slice(0, 6).map((rev: any) => (
+                <div
+                  key={rev._id}
+                  className="p-6 rounded-2xl bg-aquatic-850/70 border border-aquatic-700/60 shadow-lg flex flex-col justify-between"
+                >
                   <div>
-                    <h4 className="text-sm font-bold text-white">{rev.userName}</h4>
-                    <span className="text-[10px] text-emerald-400 font-semibold">Verified Buyer</span>
+                    <div className="flex items-center gap-1 text-gold-400 mb-3" aria-label={`${rev.rating} out of 5 stars`}>
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-4 h-4 ${
+                            i < Number(rev.rating) ? "fill-gold-400" : "text-[#D8CFB9]"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-xs text-slate-300 italic leading-relaxed">
+                      &ldquo;{rev.comment}&rdquo;
+                    </p>
                   </div>
-                  <span className="text-[10px] text-slate-500">Channa Pellet</span>
+                  <div className="mt-6 pt-4 border-t border-aquatic-800/80 flex items-center justify-between">
+                    <div>
+                      <h4 className="text-sm font-bold text-white">{rev.userName}</h4>
+                      {rev.verifiedPurchase && (
+                        <span className="text-[10px] text-emerald-400 font-semibold">Verified Buyer</span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-slate-500">Channa Pellet</span>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

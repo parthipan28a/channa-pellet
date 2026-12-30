@@ -1,7 +1,6 @@
 import React from "react";
 import { getAllUsers } from "@/lib/store";
 import { requireAdmin } from "@/lib/admin-auth";
-import { Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 

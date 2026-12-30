@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
 import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
@@ -206,13 +205,13 @@ export default function CartDrawer() {
                   onClick={closeCart}
                   className="block w-full text-center py-2 text-xs font-semibold text-slate-400 hover:text-aqua-neon transition-colors"
                 >
-                  View Full Cart &amp; Apply Coupon
+                  View Full Cart
                 </Link>
               </div>
 
               <div className="pt-2 flex items-center justify-center gap-2 text-[11px] text-slate-400">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>100% Secure Checkout • Cash on Delivery Available</span>
+                <span>100% Secure Checkout • COD &amp; Online Payment</span>
               </div>
             </div>
           )}

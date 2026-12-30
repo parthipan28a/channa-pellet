@@ -1,32 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getNotifications, markNotificationRead } from "@/lib/store";
-import { getUserFromRequest } from "@/lib/auth";
+import { requireAdminApi } from "@/lib/session";
+import { handleApiError } from "@/lib/api";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const user = getUserFromRequest(req);
-    if (!user || user.role !== "admin") {
-      return NextResponse.json({ error: "Admin authorization required" }, { status: 403 });
-    }
-
+    await requireAdminApi(req);
     const notifications = await getNotifications();
     const unreadCount = notifications.filter((n: any) => !n.isRead).length;
     return NextResponse.json({ notifications, unreadCount });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return handleApiError(error, "notifications/list");
   }
 }
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = getUserFromRequest(req);
-    if (!user || user.role !== "admin") {
-      return NextResponse.json({ error: "Admin authorization required" }, { status: 403 });
-    }
-
+    await requireAdminApi(req);
     await markNotificationRead("all");
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return handleApiError(error, "notifications/read-all");
   }
 }

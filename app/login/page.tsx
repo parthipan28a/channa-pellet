@@ -25,7 +25,15 @@ export default function LoginPage() {
     setLoading(false);
 
     if (res.success) {
-      router.push(res.user?.role === "admin" ? "/admin" : "/account");
+      let nextPath = "";
+      if (typeof window !== "undefined") {
+        const next = new URLSearchParams(window.location.search).get("next");
+        // Only allow same-origin relative paths to avoid open redirects.
+        if (next && next.startsWith("/") && !next.startsWith("//")) {
+          nextPath = next;
+        }
+      }
+      router.push(nextPath || (res.user?.role === "admin" ? "/admin" : "/account"));
     } else {
       setError(res.error || "Invalid email or password.");
     }

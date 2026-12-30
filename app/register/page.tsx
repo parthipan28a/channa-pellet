@@ -21,8 +21,8 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
@@ -107,9 +107,12 @@ export default function RegisterPage() {
               <input
                 type="password"
                 required
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
                 className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl pl-10 pr-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
               />
             </div>

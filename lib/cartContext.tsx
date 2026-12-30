@@ -1,7 +1,14 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { CHANNA_PELLET_DETAILS } from "@/lib/product-details";
+import { PRIMARY_PRODUCT_SLUG } from "@/lib/constants";
+import {
+  FREE_SHIPPING_THRESHOLD,
+  MAX_QTY_PER_ITEM,
+  calculateTotals,
+} from "@/lib/pricing";
+import { getProductImageSrc } from "@/lib/product-images";
 
 export interface CartItem {
   id: string;
@@ -33,15 +40,44 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const CART_STORAGE_KEY = "channa_pellet_cart_v1";
-const FREE_SHIPPING_THRESHOLD = 500;
-const FLAT_SHIPPING_FEE = 49;
+const CART_STORAGE_KEY = "channa_pellet_cart_v2";
+const DEFAULT_PRICE = 299;
 
-function normalizeSavedCartItem(item: CartItem): CartItem {
-  if (item.name === CHANNA_PELLET_DETAILS.name && item.weight === "100g") {
-    return { ...item, weight: CHANNA_PELLET_DETAILS.weight };
+function maxAllowedQuantity(stock?: number): number {
+  if (typeof stock === "number" && Number.isFinite(stock) && stock >= 0) {
+    return Math.max(0, Math.min(MAX_QTY_PER_ITEM, Math.floor(stock)));
   }
-  return item;
+  return MAX_QTY_PER_ITEM;
+}
+
+/** Upgrade carts saved by older versions of the storefront. */
+function normalizeSavedCartItem(raw: any): CartItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const id = String(raw.id || "").trim();
+  if (!id) return null;
+
+  const isPrimary =
+    raw.slug === PRIMARY_PRODUCT_SLUG ||
+    raw.name === CHANNA_PELLET_DETAILS.name ||
+    id === "prod-channa-pellet-250g";
+
+  const price = Number(raw.price);
+  const quantity = Math.max(1, Math.floor(Number(raw.quantity) || 1));
+  const stock =
+    raw.stock === undefined || raw.stock === null ? undefined : Math.max(0, Number(raw.stock) || 0);
+
+  return {
+    id,
+    name: isPrimary ? CHANNA_PELLET_DETAILS.name : String(raw.name || "Channa Pellet"),
+    price: Number.isFinite(price) && price > 0 ? price : DEFAULT_PRICE,
+    originalPrice: Number.isFinite(Number(raw.originalPrice))
+      ? Number(raw.originalPrice)
+      : undefined,
+    image: getProductImageSrc(raw.image),
+    weight: isPrimary ? CHANNA_PELLET_DETAILS.weight : String(raw.weight || "250g"),
+    quantity: Math.min(quantity, Math.max(1, maxAllowedQuantity(stock))),
+    stock,
+  };
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -56,9 +92,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          setItems(parsed.map((item: CartItem) => normalizeSavedCartItem(item)));
+          const normalized = parsed
+            .map(normalizeSavedCartItem)
+            .filter((item: CartItem | null): item is CartItem => item !== null);
+          setItems(normalized);
         }
       }
+      // Remove the legacy key so outdated 100g images / pricing cannot return.
+      localStorage.removeItem("channa_pellet_cart_v1");
     } catch (e) {
       console.warn("Failed to load cart from storage", e);
     } finally {
@@ -77,31 +118,50 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, isInitialized]);
 
   const addToCart = (product: any, quantity = 1) => {
-    const qtyToAdd = Math.max(1, Math.floor(quantity));
+    const id = String(product?._id || product?.id || product?.slug || "").trim();
+    if (!id) return;
+
+    const stock =
+      product?.stock === undefined || product?.stock === null
+        ? undefined
+        : Math.max(0, Number(product.stock) || 0);
+    const limit = maxAllowedQuantity(stock);
+    if (limit <= 0) return;
+
+    const qtyToAdd = Math.max(1, Math.min(Math.floor(quantity) || 1, limit));
+
     setItems((prev) => {
-      const existingIndex = prev.findIndex((item) => item.id === (product._id || product.id || product.slug));
+      const existingIndex = prev.findIndex((item) => item.id === id);
       if (existingIndex > -1) {
         const updated = [...prev];
-        const newQty = updated[existingIndex].quantity + qtyToAdd;
+        const existing = updated[existingIndex];
+        const nextStock = stock ?? existing.stock;
+        const nextLimit = maxAllowedQuantity(nextStock);
         updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: Math.min(newQty, 50),
-          weight: product.weight || updated[existingIndex].weight,
+          ...existing,
+          quantity: Math.min(existing.quantity + qtyToAdd, nextLimit),
+          price: Number(product.price) > 0 ? Number(product.price) : existing.price,
+          weight: product.weight || existing.weight,
+          stock: nextStock,
         };
         return updated;
-      } else {
-        const newItem: CartItem = {
-          id: product._id || product.id || product.slug || "channa-pellet",
-          name: product.name || "Channa Pellet",
-          price: Number(product.price) || 299,
-          originalPrice: product.originalPrice ? Number(product.originalPrice) : undefined,
-          image: product.image || "/images/channa-pellet-100g.svg",
-          weight: product.weight || "250g",
-          quantity: qtyToAdd,
-          stock: product.stock || 100,
-        };
-        return [...prev, newItem];
       }
+
+      const newItem: CartItem = {
+        id,
+        name: product.name || "Channa Pellet",
+        price: Number(product.price) > 0 ? Number(product.price) : DEFAULT_PRICE,
+        originalPrice:
+          Number(product.originalPrice) > 0 ? Number(product.originalPrice) : undefined,
+        image: getProductImageSrc(product.image),
+        weight:
+          product.slug === PRIMARY_PRODUCT_SLUG
+            ? CHANNA_PELLET_DETAILS.weight
+            : product.weight || "250g",
+        quantity: qtyToAdd,
+        stock,
+      };
+      return [...prev, newItem];
     });
     setIsCartOpen(true);
   };
@@ -118,7 +178,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
     setItems((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, quantity: Math.min(cleanQty, 50) } : item
+        item.id === id
+          ? { ...item, quantity: Math.min(cleanQty, Math.max(1, maxAllowedQuantity(item.stock))) }
+          : item
       )
     );
   };
@@ -131,10 +193,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const closeCart = () => setIsCartOpen(false);
   const toggleCart = () => setIsCartOpen((prev) => !prev);
 
-  const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const shipping = items.length === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
-  const total = subtotal + shipping;
-  const totalCount = items.reduce((acc, item) => acc + item.quantity, 0);
+  // Totals come from the shared pricing module so the cart preview always
+  // matches the server's authoritative calculation (₹60 shipping, free ≥ ₹500).
+  const totals = useMemo(
+    () => calculateTotals(items.map((item) => ({ price: item.price, quantity: item.quantity }))),
+    [items]
+  );
+  const totalCount = totals.itemCount;
 
   return (
     <CartContext.Provider
@@ -148,9 +213,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         openCart,
         closeCart,
         toggleCart,
-        subtotal,
-        shipping,
-        total,
+        subtotal: totals.subtotal,
+        shipping: totals.shipping,
+        total: totals.total,
         totalCount,
         freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       }}

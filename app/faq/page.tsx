@@ -22,7 +22,15 @@ export default function FAQPage() {
     },
     {
       q: "What payment methods are supported?",
-      a: "We currently support Cash on Delivery (COD) across serviceable pin codes. Online payment options will be activated once payment gateway credentials are provided.",
+      a: "We accept online payments through Razorpay (UPI, debit/credit cards, net banking and wallets) as well as Cash on Delivery (COD). Online payments are confirmed instantly and your order is processed right away.",
+    },
+    {
+      q: "What are the shipping charges?",
+      a: "A flat shipping fee of ₹60 applies to orders below ₹500. Orders of ₹500 or more ship free. The exact shipping charge is always shown at checkout before you pay.",
+    },
+    {
+      q: "How can I cancel or track my order?",
+      a: "Sign in and open 'My Account → Order History' to see live status and tracking details. For cancellations, contact us at support@channapellet.com with your order number. Paid online orders are refunded to the original payment method once cancelled.",
     },
   ];
 

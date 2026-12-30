@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
+import { handleApiError } from "@/lib/api";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const user = getUserFromRequest(req);
-  if (!user) {
-    return NextResponse.json({ user: null }, { status: 200 });
+  try {
+    const user = await getSessionUser(req);
+    return NextResponse.json({ user: user ?? null });
+  } catch (error) {
+    return handleApiError(error, "auth/me");
   }
-  return NextResponse.json({ user }, { status: 200 });
 }
