@@ -91,6 +91,7 @@ Single source of truth: `lib/pricing.ts`.
 | `npm test` | Run the Vitest unit/integration test suite. |
 | `npm run smoke` | Run the end-to-end HTTP smoke test against a running app (see below). |
 | `node scripts/mock-razorpay-server.mjs` | Start a local mock Razorpay REST API on port 4010 for testing online payments end-to-end without real keys. |
+| `powershell -ExecutionPolicy Bypass -File scripts/start-production.ps1` | Windows self-host helper: starts the local MongoDB service, the Next.js production server and a Cloudflare quick tunnel for a public HTTPS URL. |
 
 ### Local online-payment smoke test (no real Razorpay account)
 
@@ -187,3 +188,13 @@ tests/               Vitest test suite (pricing, validation, Razorpay, store/ord
 3. Run `npm run build` locally before deploying; `npm run lint`, `npm run typecheck` and `npm test` should all pass.
 4. Configure the Razorpay webhook URL with your production domain.
 5. Never commit `.env.local` or real secrets.
+
+### Self-hosting on Windows (local MongoDB + Cloudflare quick tunnel)
+
+If you do not have a cloud host yet, the same production build can run on a Windows machine:
+
+1. Extract the MongoDB Windows zip to `C:\ProgramData\ChannaServer\mongodb` and put `cloudflared.exe` in `C:\ProgramData\ChannaServer\tools`.
+2. Copy the production values into `.env.production.local` (gitignored) and run `npm run build`.
+3. Run `scripts/start-production.ps1`. It registers/starts the `ChannaMongoDB` Windows service (auto-start), launches `npm run start` on port 3000 and opens a public `https://*.trycloudflare.com` tunnel, saving the current URL to `C:\ProgramData\ChannaServer\logs\current-url.txt`.
+
+Quick-tunnel URLs are temporary and change whenever `cloudflared` restarts; use a named Cloudflare tunnel or a cloud host for a permanent domain.
