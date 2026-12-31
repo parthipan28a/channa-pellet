@@ -222,6 +222,8 @@ export const orderUpdateSchema = z
     status: z.enum(ORDER_STATUSES).optional(),
     paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
     trackingNumber: z.string().trim().max(80).optional(),
+    /** UPI transaction ID / UTR recorded when confirming a WhatsApp Pay order. */
+    paymentReference: z.string().trim().max(80).optional(),
     refundStatus: z.enum(["pending", "completed", "failed"]).optional(),
   })
   .refine(
@@ -229,6 +231,7 @@ export const orderUpdateSchema = z
       value.status !== undefined ||
       value.paymentStatus !== undefined ||
       value.trackingNumber !== undefined ||
+      value.paymentReference !== undefined ||
       value.refundStatus !== undefined,
     "Provide at least one field to update."
   );

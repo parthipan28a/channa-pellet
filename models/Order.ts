@@ -31,10 +31,12 @@ export interface IOrder extends Document {
   subtotal: number;
   shipping: number;
   total: number;
-  paymentMethod: "cod" | "online";
+  paymentMethod: "cod" | "online" | "whatsapp";
   paymentStatus: "pending" | "completed" | "failed";
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  /** UPI transaction ID / UTR recorded by the admin for WhatsApp Pay orders. */
+  paymentReference?: string;
   checkoutTokenHash?: string;
   paymentError?: string;
   paidAt?: Date;
@@ -92,6 +94,7 @@ const OrderSchema = new Schema<IOrder>(
     },
     razorpayOrderId: { type: String, unique: true, sparse: true },
     razorpayPaymentId: { type: String, default: "" },
+    paymentReference: { type: String, default: "" },
     checkoutTokenHash: { type: String, default: "", select: false },
     paymentError: { type: String, default: "" },
     paidAt: { type: Date },

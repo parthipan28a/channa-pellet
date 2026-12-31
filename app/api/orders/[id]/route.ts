@@ -47,9 +47,10 @@ export async function PUT(
     const current = await getOrderById(id);
     if (!current) return apiError("Order not found.", 404);
 
-    // Cancelling a paid online order triggers a Razorpay refund. If the
-    // refund cannot be completed automatically it is flagged as pending so
-    // the store owner can finish it from the Razorpay dashboard.
+    // Cancelling a paid Razorpay order triggers an automatic refund. If the
+    // refund cannot be completed it is flagged as pending so the store owner
+    // can finish it from the Razorpay dashboard. Paid WhatsApp/UPI orders are
+    // flagged for a manual refund by updateOrderByAdmin.
     let refund: OrderUpdateInput["refund"];
     const cancellingPaidOnline =
       body.status === "Cancelled" &&

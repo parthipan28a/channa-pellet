@@ -22,6 +22,7 @@ export async function POST(req: NextRequest) {
     const result = await cancelPendingOnlineOrder({
       orderId: body.orderId,
       token: body.token,
+      paymentMethod: "online",
     });
 
     return NextResponse.json({

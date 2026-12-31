@@ -47,7 +47,7 @@ async function productStock(): Promise<number> {
 
 async function createPricedOrder(
   quantity: number,
-  paymentMethod: "cod" | "online",
+  paymentMethod: "cod" | "online" | "whatsapp",
   opts: { userId?: string; token?: string; email?: string } = {}
 ) {
   const priced = await priceOrder([{ productId: PRODUCT_ID, quantity }]);
@@ -58,7 +58,7 @@ async function createPricedOrder(
     shipping: priced.shipping,
     total: priced.total,
     paymentMethod,
-    orderStatus: paymentMethod === "online" ? "Pending" : "Confirmed",
+    orderStatus: paymentMethod === "cod" ? "Confirmed" : "Pending",
     userId: opts.userId,
     checkoutTokenHash: opts.token ? sha256Hex(opts.token) : undefined,
   });
@@ -382,6 +382,103 @@ describe("online payment lifecycle", () => {
     expect(await productStock()).toBe(150);
     await expect(
       updateOrderByAdmin(order._id, { paymentStatus: "completed" })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("WhatsApp Pay (UPI) lifecycle", () => {
+  const TOKEN = "whatsapp-token-abc123";
+
+  it("reserves stock with a Pending order and confirms it once the owner marks it paid", async () => {
+    const order = await createPricedOrder(2, "whatsapp", { token: TOKEN });
+    expect(order.paymentMethod).toBe("whatsapp");
+    expect(order.orderStatus).toBe("Pending");
+    expect(order.paymentStatus).toBe("pending");
+    expect(await productStock()).toBe(148);
+
+    // The customer can open the payment page with the one-time token.
+    expect(await getOrderForSuccess(order._id)).not.toBeNull();
+    expect(await getOrderForSuccess(order.orderNumber, TOKEN)).not.toBeNull();
+
+    const paid = await updateOrderByAdmin(order._id, {
+      paymentStatus: "completed",
+      paymentReference: "UTR-436712345678",
+    });
+    expect(paid.paymentStatus).toBe("completed");
+    expect(paid.orderStatus).toBe("Confirmed");
+    expect(paid.paidAt).toBeTruthy();
+    expect(paid.paymentReference).toBe("UTR-436712345678");
+    // Stock stays reserved for the confirmed order.
+    expect(await productStock()).toBe(148);
+
+    // Completed payments are locked.
+    await expect(
+      updateOrderByAdmin(order._id, { paymentStatus: "pending" })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("lets the customer cancel an unpaid order with the token and releases stock", async () => {
+    const order = await createPricedOrder(3, "whatsapp", { token: TOKEN });
+    expect(await productStock()).toBe(147);
+
+    await expect(
+      cancelPendingOnlineOrder({ orderId: order._id, token: "wrong-token" })
+    ).rejects.toMatchObject({ status: 403 });
+    // The WhatsApp cancel endpoint cannot cancel Razorpay orders.
+    await expect(
+      cancelPendingOnlineOrder({ orderId: order._id, token: TOKEN, paymentMethod: "online" })
+    ).rejects.toMatchObject({ status: 400 });
+
+    const result = await cancelPendingOnlineOrder({
+      orderId: order._id,
+      token: TOKEN,
+      paymentMethod: "whatsapp",
+    });
+    expect(result.cancelled).toBe(true);
+    expect(result.order.orderStatus).toBe("Cancelled");
+    expect(result.order.paymentStatus).toBe("failed");
+    expect(await productStock()).toBe(150);
+
+    // Idempotent second cancel, and a cancelled order can never be marked paid.
+    const again = await cancelPendingOnlineOrder({
+      orderId: order._id,
+      token: TOKEN,
+      paymentMethod: "whatsapp",
+    });
+    expect(again.cancelled).toBe(false);
+    await expect(
+      updateOrderByAdmin(order._id, { paymentStatus: "completed" })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("marks an unpaid WhatsApp order failed when the store cancels it", async () => {
+    const order = await createPricedOrder(1, "whatsapp", { token: TOKEN });
+    const cancelled = await updateOrderByAdmin(order._id, { status: "Cancelled" });
+    expect(cancelled.orderStatus).toBe("Cancelled");
+    expect(cancelled.paymentStatus).toBe("failed");
+    expect(await productStock()).toBe(150);
+  });
+
+  it("flags a manual refund when a paid WhatsApp order is cancelled", async () => {
+    const order = await createPricedOrder(1, "whatsapp", { token: TOKEN });
+    await updateOrderByAdmin(order._id, { paymentStatus: "completed" });
+    expect(await productStock()).toBe(149);
+
+    const cancelled = await updateOrderByAdmin(order._id, { status: "Cancelled" });
+    expect(cancelled.orderStatus).toBe("Cancelled");
+    expect(cancelled.paymentStatus).toBe("completed");
+    expect(cancelled.refundStatus).toBe("pending");
+    expect(await productStock()).toBe(150);
+
+    const refunded = await updateOrderByAdmin(order._id, { refundStatus: "completed" });
+    expect(refunded.refundStatus).toBe("completed");
+    expect(refunded.refundedAt).toBeTruthy();
+  });
+
+  it("still refuses manual refunds on unpaid orders", async () => {
+    const order = await createPricedOrder(1, "whatsapp", { token: TOKEN });
+    await expect(
+      updateOrderByAdmin(order._id, { refundStatus: "completed" })
     ).rejects.toMatchObject({ status: 400 });
   });
 });

@@ -42,7 +42,11 @@ export async function notifyOrderReceived(order: OrderLike): Promise<void> {
 
   try {
     const methodLabel =
-      order.paymentMethod === "online" ? "Paid online" : "Cash on Delivery";
+      order.paymentMethod === "online"
+        ? "Paid online"
+        : order.paymentMethod === "whatsapp"
+          ? "WhatsApp Pay (UPI) — awaiting confirmation"
+          : "Cash on Delivery";
     const notification = await createOrderNotification({
       type: "new_order",
       orderId: String(order._id || ""),

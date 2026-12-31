@@ -6,6 +6,7 @@ import BackButton from "@/components/BackButton";
 import { Package, Truck } from "lucide-react";
 import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 import { formatCurrency } from "@/lib/pricing";
+import { getPaymentMethodLabel } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -129,9 +130,7 @@ export default async function AccountOrdersPage() {
                 )}
 
                 <div className="flex flex-wrap justify-between gap-2 text-[11px] text-slate-400 border-t border-aquatic-800 pt-3">
-                  <span>
-                    Payment: {ord.paymentMethod === "online" ? "Online (Razorpay)" : "Cash on Delivery"}
-                  </span>
+                  <span>Payment: {getPaymentMethodLabel(ord.paymentMethod)}</span>
                   <Link
                     href={`/checkout/success/${encodeURIComponent(String(ord._id || ord.orderNumber))}`}
                     className="text-aqua-neon font-bold hover:underline"

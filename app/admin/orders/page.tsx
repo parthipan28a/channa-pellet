@@ -17,6 +17,9 @@ import {
   RotateCcw,
 } from "lucide-react";
 import {
+  getPaymentMethodLabel,
+  getPaymentMethodShortLabel,
+  isPrepaidPaymentMethod,
   ORDER_STATUS_TRANSITIONS,
   type OrderStatus,
 } from "@/lib/constants";
@@ -57,6 +60,7 @@ export default function AdminOrdersPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<OrderStatus>("Pending");
   const [draftTracking, setDraftTracking] = useState("");
+  const [draftPaymentRef, setDraftPaymentRef] = useState("");
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
@@ -112,6 +116,7 @@ export default function AdminOrdersPage() {
     setSelectedId(String(ord._id));
     setDraftStatus((ord.orderStatus || "Pending") as OrderStatus);
     setDraftTracking(ord.trackingNumber || "");
+    setDraftPaymentRef(ord.paymentReference || "");
     setActionError("");
     setNotice("");
   };
@@ -151,6 +156,7 @@ export default function AdminOrdersPage() {
       );
       setDraftStatus((data.order.orderStatus || "Pending") as OrderStatus);
       setDraftTracking(data.order.trackingNumber || "");
+      setDraftPaymentRef(data.order.paymentReference || "");
       setNotice(successMessage);
       return true;
     } catch {
@@ -163,9 +169,13 @@ export default function AdminOrdersPage() {
 
   const confirmCancellation = (order: any): boolean => {
     if (order.orderStatus === "Cancelled") return true;
-    if (order.paymentMethod === "online" && order.paymentStatus === "completed") {
+    if (isPrepaidPaymentMethod(order.paymentMethod) && order.paymentStatus === "completed") {
+      const how =
+        order.paymentMethod === "online"
+          ? "attempt a full refund via Razorpay"
+          : "flag the payment for a manual UPI refund";
       return window.confirm(
-        `Order ${order.orderNumber} is already paid (${formatCurrency(order.total)}). Cancelling it will attempt a full refund via Razorpay and release reserved stock. Continue?`
+        `Order ${order.orderNumber} is already paid (${formatCurrency(order.total)}). Cancelling it will ${how} and release reserved stock. Continue?`
       );
     }
     return window.confirm(
@@ -207,9 +217,11 @@ export default function AdminOrdersPage() {
   };
 
   const handleMarkRefundCompleted = async (order: any) => {
+    const channel =
+      order.paymentMethod === "whatsapp" ? "to the customer's UPI account" : "in Razorpay";
     if (
       !window.confirm(
-        `Mark the refund for order ${order.orderNumber} as completed? Only do this after the refund has actually been issued in Razorpay.`
+        `Mark the refund for order ${order.orderNumber} as completed? Only do this after you have actually refunded the amount ${channel}.`
       )
     ) {
       return;
@@ -218,14 +230,25 @@ export default function AdminOrdersPage() {
   };
 
   const handleMarkPaid = async (order: any) => {
+    const ref = draftPaymentRef.trim();
+    const where =
+      order.paymentMethod === "whatsapp"
+        ? "your UPI / bank account"
+        : "your Razorpay account";
     if (
       !window.confirm(
-        `Mark order ${order.orderNumber} as paid? Only do this after you have received the payment.`
+        `Mark order ${order.orderNumber} (${formatCurrency(order.total)}) as paid? Only do this after you have received the payment in ${where}.${
+          ref ? `\nUPI / Transaction reference: ${ref}` : ""
+        }`
       )
     ) {
       return;
     }
-    await sendUpdate(order, { paymentStatus: "completed" }, "Order marked as paid.");
+    const payload: Record<string, unknown> = { paymentStatus: "completed" };
+    if (ref !== String(order.paymentReference || "")) {
+      payload.paymentReference = ref;
+    }
+    await sendUpdate(order, payload, "Order marked as paid.");
   };
 
   return (
@@ -335,7 +358,7 @@ export default function AdminOrdersPage() {
                     <td className="p-4">
                       <div className="space-y-1">
                         <span className="block uppercase font-bold text-[10px] text-aqua-neon">
-                          {ord.paymentMethod === "online" ? "Online" : "COD"}
+                          {getPaymentMethodShortLabel(ord.paymentMethod)}
                         </span>
                         <span
                           className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${paymentBadgeClass(ord)}`}
@@ -474,7 +497,7 @@ export default function AdminOrdersPage() {
                   </div>
                 </div>
                 <div className="pt-2 flex justify-between font-black text-white text-sm">
-                  <span>Total ({selectedOrder.paymentMethod === "online" ? "Online" : "COD"})</span>
+                  <span>Total ({getPaymentMethodShortLabel(selectedOrder.paymentMethod)})</span>
                   <span className="text-gold-400">{formatCurrency(selectedOrder.total)}</span>
                 </div>
               </div>
@@ -490,7 +513,7 @@ export default function AdminOrdersPage() {
                   <span>
                     Method:{" "}
                     <strong className="text-white uppercase">
-                      {selectedOrder.paymentMethod === "online" ? "Online (Razorpay)" : "Cash on Delivery"}
+                      {getPaymentMethodLabel(selectedOrder.paymentMethod)}
                     </strong>
                   </span>
                   <span
@@ -511,6 +534,12 @@ export default function AdminOrdersPage() {
                     <span className="font-mono text-[11px]">{selectedOrder.razorpayPaymentId}</span>
                   </p>
                 )}
+                {selectedOrder.paymentReference && (
+                  <p>
+                    UPI / Txn Reference:{" "}
+                    <span className="font-mono text-[11px]">{selectedOrder.paymentReference}</span>
+                  </p>
+                )}
                 {selectedOrder.paidAt && (
                   <p>
                     Paid at: {new Date(selectedOrder.paidAt).toLocaleString("en-IN")}
@@ -526,7 +555,9 @@ export default function AdminOrdersPage() {
                     Refund: <strong className="capitalize">{selectedOrder.refundStatus}</strong>
                     {selectedOrder.refundId ? ` (${selectedOrder.refundId})` : ""}
                     {selectedOrder.refundStatus === "pending"
-                      ? " — process the refund manually from the Razorpay dashboard if needed."
+                      ? selectedOrder.paymentMethod === "whatsapp"
+                        ? " — refund the amount back to the customer's UPI and then mark it completed."
+                        : " — process the refund manually from the Razorpay dashboard if needed."
                       : ""}
                   </p>
                 )}
@@ -542,6 +573,33 @@ export default function AdminOrdersPage() {
                     <span>Mark Refund Completed</span>
                   </button>
                 )}
+                {selectedOrder.paymentMethod === "whatsapp" &&
+                  selectedOrder.paymentStatus !== "completed" &&
+                  selectedOrder.orderStatus !== "Cancelled" && (
+                    <div className="pt-2 space-y-1">
+                      <label
+                        htmlFor="order-payment-ref"
+                        className="block text-slate-300 font-semibold"
+                      >
+                        UPI Transaction ID / UTR (optional)
+                      </label>
+                      <input
+                        id="order-payment-ref"
+                        type="text"
+                        value={draftPaymentRef}
+                        disabled={saving}
+                        maxLength={80}
+                        onChange={(e) => setDraftPaymentRef(e.target.value)}
+                        placeholder="e.g. 436712345678 — check your UPI app / bank statement"
+                        className="w-full bg-aquatic-950 border border-aquatic-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-aqua-neon"
+                      />
+                      <p className="text-[11px] text-slate-400">
+                        Verify the payment in your UPI app / bank account (amount + order note{" "}
+                        {selectedOrder.orderNumber}), optionally paste the UTR above, then mark the
+                        order as paid. The order moves to Confirmed automatically.
+                      </p>
+                    </div>
+                  )}
                 {selectedOrder.paymentStatus !== "completed" &&
                   selectedOrder.orderStatus !== "Cancelled" && (
                     <button
@@ -610,8 +668,9 @@ export default function AdminOrdersPage() {
               )}
               {draftStatus === "Cancelled" && (
                 <p className="text-[11px] text-amber-600">
-                  Cancelling releases reserved stock. For paid online orders a full Razorpay refund is
-                  attempted automatically; otherwise it is flagged for manual refund.
+                  Cancelling releases reserved stock. For paid Razorpay orders a full refund is
+                  attempted automatically; for paid WhatsApp/UPI orders (or if the gateway refund
+                  fails) the refund is flagged for manual completion.
                 </p>
               )}
               <button

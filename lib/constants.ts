@@ -46,8 +46,26 @@ export function canTransitionOrderStatus(from: OrderStatus, to: OrderStatus): bo
 export const PAYMENT_STATUSES = ["pending", "completed", "failed"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const PAYMENT_METHODS = ["cod", "online"] as const;
+export const PAYMENT_METHODS = ["cod", "online", "whatsapp"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** Human-readable payment method labels used across UI, emails and admin. */
+export function getPaymentMethodLabel(method: string | undefined): string {
+  if (method === "online") return "Online (Razorpay)";
+  if (method === "whatsapp") return "WhatsApp Pay (UPI)";
+  return "Cash on Delivery";
+}
+
+export function getPaymentMethodShortLabel(method: string | undefined): string {
+  if (method === "online") return "Online";
+  if (method === "whatsapp") return "WhatsApp UPI";
+  return "COD";
+}
+
+/** True for payment methods that are paid before delivery (Razorpay or UPI). */
+export function isPrepaidPaymentMethod(method: string | undefined): boolean {
+  return method === "online" || method === "whatsapp";
+}
 
 export const LOW_STOCK_THRESHOLD = 15;
 

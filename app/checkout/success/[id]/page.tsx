@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import QRCode from "qrcode";
 import {
   CheckCircle2,
   Clock,
@@ -8,13 +9,22 @@ import {
   ArrowRight,
   Truck,
   ShieldCheck,
+  MessageCircle,
 } from "lucide-react";
 import { getOrderById, getOrderForSuccess } from "@/lib/store";
 import { getServerSessionUser } from "@/lib/session";
 import { formatCurrency } from "@/lib/pricing";
 import { STORE } from "@/lib/constants";
 import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
+import {
+  buildOrderWhatsappMessage,
+  buildPaymentSentWhatsappMessage,
+  buildUpiPaymentUrl,
+  buildWhatsappUrl,
+  getWhatsappPayConfig,
+} from "@/lib/whatsapp-pay";
 import SuccessPoller from "./SuccessPoller";
+import WhatsappPayPanel from "./WhatsappPayPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -76,29 +86,115 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
   }
 
   const isOnline = order.paymentMethod === "online";
+  const isWhatsapp = order.paymentMethod === "whatsapp";
+  const isPrepaid = isOnline || isWhatsapp;
   const cancelled = order.orderStatus === "Cancelled";
   const paid = order.paymentStatus === "completed";
-  const pendingPayment = isOnline && !paid && !cancelled;
+  const pendingPayment = isPrepaid && !paid && !cancelled;
 
   const heading = cancelled
     ? "Order Cancelled"
-    : paid && isOnline
+    : paid && isPrepaid
       ? "Payment Received — Order Confirmed!"
-      : pendingPayment
-        ? "Payment Pending"
-        : "Order Confirmed!";
+      : pendingPayment && isWhatsapp
+        ? "Complete Your Payment"
+        : pendingPayment
+          ? "Payment Pending"
+          : "Order Confirmed!";
 
   const subheading = cancelled
     ? isOnline && paid
       ? "Your order was cancelled. A refund for this paid order is being processed by our team."
-      : "This order was cancelled and no payment was collected. You can place a new order anytime."
-    : pendingPayment
-      ? "We haven't received your payment confirmation yet. If you completed the payment, this page will update automatically in a few seconds."
-      : isOnline
-        ? "Thank you for your payment! Your Channa Pellet order is confirmed and will be prepared for dispatch."
-        : "Thank you for ordering with CHANNA PELLET. You can pay by cash or UPI when your order is delivered.";
+      : isWhatsapp && paid
+        ? "Your order was cancelled. If you have already paid, our team will refund the amount to your UPI account."
+        : "This order was cancelled and no payment was collected. You can place a new order anytime."
+    : pendingPayment && isWhatsapp
+      ? `Your order is reserved. Pay ${formatCurrency(order.total)} via UPI, then send the payment screenshot on WhatsApp — we confirm your order as soon as the payment is received.`
+      : pendingPayment
+        ? "We haven't received your payment confirmation yet. If you completed the payment, this page will update automatically in a few seconds."
+        : isPrepaid
+          ? "Thank you for your payment! Your Channa Pellet order is confirmed and will be prepared for dispatch."
+          : "Thank you for ordering with CHANNA PELLET. You can pay by cash or UPI when your order is delivered.";
 
   const items = Array.isArray(order.products) ? order.products : [];
+
+  // UPI payment panel for reserved, unpaid WhatsApp Pay orders.
+  let whatsappPanel: React.ReactNode = null;
+  if (isWhatsapp && pendingPayment) {
+    const waConfig = getWhatsappPayConfig();
+    if (!waConfig) {
+      whatsappPanel = (
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-700 text-xs">
+          UPI payment details are temporarily unavailable. Please contact us at{" "}
+          <a href={`mailto:${STORE.supportEmail}`} className="font-bold underline">
+            {STORE.supportEmail}
+          </a>{" "}
+          with order {order.orderNumber} — your order is reserved.
+        </div>
+      );
+    } else {
+      const amount = Number(order.total) || 0;
+      const orderNumber = String(order.orderNumber);
+      const customerName = order.customer?.name || "Customer";
+      const upiUrl = buildUpiPaymentUrl({
+        upiId: waConfig.upiId,
+        payeeName: waConfig.payeeName,
+        amount,
+        orderNumber,
+      });
+      const qrDataUrl = await QRCode.toDataURL(upiUrl, {
+        width: 360,
+        margin: 1,
+        errorCorrectionLevel: "M",
+      }).catch((err) => {
+        console.error("[whatsapp-pay] QR generation failed:", err);
+        return null;
+      });
+      const paymentLink = `${STORE.siteUrl}/checkout/success/${encodeURIComponent(
+        String(order._id)
+      )}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+      const messageItems = items.map((item: any) => ({
+        name: String(item.name || "Item"),
+        quantity: Number(item.quantity) || 0,
+      }));
+      const whatsappOrderUrl = buildWhatsappUrl(
+        waConfig.number,
+        buildOrderWhatsappMessage({
+          orderNumber,
+          customerName,
+          items: messageItems,
+          total: amount,
+          currency: STORE.currency,
+          upiId: waConfig.upiId,
+          paymentLink,
+        })
+      );
+      const whatsappPaidUrl = buildWhatsappUrl(
+        waConfig.number,
+        buildPaymentSentWhatsappMessage({
+          orderNumber,
+          customerName,
+          total: amount,
+          currency: STORE.currency,
+        })
+      );
+
+      whatsappPanel = (
+        <WhatsappPayPanel
+          orderId={String(order._id)}
+          orderNumber={orderNumber}
+          amountText={formatCurrency(amount)}
+          upiId={waConfig.upiId}
+          payeeName={waConfig.payeeName}
+          upiUrl={upiUrl}
+          qrDataUrl={qrDataUrl}
+          whatsappOrderUrl={whatsappOrderUrl}
+          whatsappPaidUrl={whatsappPaidUrl}
+          cancelToken={token || null}
+        />
+      );
+    }
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16 space-y-8">
@@ -132,6 +228,8 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
         </div>
       </div>
 
+      {whatsappPanel}
+
       <div className="p-6 rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 space-y-5 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
@@ -144,6 +242,10 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
               {isOnline ? (
                 <>
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Online Payment (Razorpay)
+                </>
+              ) : isWhatsapp ? (
+                <>
+                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600" /> WhatsApp Pay (UPI)
                 </>
               ) : (
                 <>
@@ -179,6 +281,12 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
         {order.razorpayPaymentId && (
           <div className="text-[11px] text-slate-500 border-t border-aquatic-800 pt-3">
             Razorpay Payment ID: <span className="font-mono">{order.razorpayPaymentId}</span>
+          </div>
+        )}
+
+        {order.paymentReference && (
+          <div className="text-[11px] text-slate-500 border-t border-aquatic-800 pt-3">
+            UPI Payment Reference: <span className="font-mono">{order.paymentReference}</span>
           </div>
         )}
 
@@ -223,7 +331,7 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
             </span>
           </div>
           <div className="flex justify-between text-base font-black text-white pt-2 border-t border-aquatic-800">
-            <span>Total {paid || !isOnline ? "Amount" : "Payable"}</span>
+            <span>Total {paid || !isPrepaid ? "Amount" : "Payable"}</span>
             <span className="text-gold-400">{formatCurrency(order.total)}</span>
           </div>
         </div>

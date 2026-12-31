@@ -11,6 +11,7 @@ import { AppError } from "./api";
 import { calculateTotals, MAX_QTY_PER_ITEM } from "./pricing";
 import {
   canTransitionOrderStatus,
+  isPrepaidPaymentMethod,
   PRIMARY_PRODUCT_SLUG,
   type OrderStatus,
   type PaymentMethod,
@@ -1024,6 +1025,8 @@ export async function abortPendingOrder(orderId: string, reason: string): Promis
 export async function cancelPendingOnlineOrder(input: {
   orderId: string;
   token: string;
+  /** When provided, only orders using this payment method can be cancelled. */
+  paymentMethod?: PaymentMethod;
 }): Promise<{ order: any; cancelled: boolean }> {
   const tokenHash = sha256Hex(input.token);
   const mongo = await getDb();
@@ -1036,6 +1039,9 @@ export async function cancelPendingOnlineOrder(input: {
     if (!order) throw new AppError("Order not found.", 404);
     if (!order.checkoutTokenHash || !safeEqualHex(order.checkoutTokenHash, tokenHash)) {
       throw new AppError("Invalid order token.", 403);
+    }
+    if (input.paymentMethod && order.paymentMethod !== input.paymentMethod) {
+      throw new AppError("This order cannot be cancelled here.", 400);
     }
     if (order.paymentStatus === "completed") {
       throw new AppError("This order is already paid. Please contact support for help.", 409);
@@ -1078,6 +1084,9 @@ export async function cancelPendingOnlineOrder(input: {
   if (!order.checkoutTokenHash || !safeEqualHex(order.checkoutTokenHash, tokenHash)) {
     throw new AppError("Invalid order token.", 403);
   }
+  if (input.paymentMethod && order.paymentMethod !== input.paymentMethod) {
+    throw new AppError("This order cannot be cancelled here.", 400);
+  }
   if (order.paymentStatus === "completed") {
     throw new AppError("This order is already paid. Please contact support for help.", 409);
   }
@@ -1100,9 +1109,11 @@ export interface OrderUpdateInput {
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
   trackingNumber?: string;
+  /** UPI transaction ID / UTR recorded when confirming a WhatsApp Pay order. */
+  paymentReference?: string;
   /** Result of a gateway refund attempt when cancelling a paid online order. */
   refund?: { status: "completed" | "pending" | "failed"; refundId?: string };
-  /** Manual refund status update (e.g. after refunding from the Razorpay dashboard). */
+  /** Manual refund status update (e.g. after refunding from Razorpay / UPI). */
   refundStatus?: "completed" | "pending" | "failed";
 }
 
@@ -1119,11 +1130,17 @@ export async function updateOrderByAdmin(
 
   const currentStatus = current.orderStatus as OrderStatus;
   const currentPaymentStatus = current.paymentStatus as PaymentStatus;
+  const isPrepaid = isPrepaidPaymentMethod(current.paymentMethod);
+  const isManualUpi = current.paymentMethod === "whatsapp";
   const set: Record<string, any> = {};
   let restoreStock = false;
 
   if (update.trackingNumber !== undefined) {
     set.trackingNumber = update.trackingNumber;
+  }
+
+  if (update.paymentReference !== undefined) {
+    set.paymentReference = update.paymentReference;
   }
 
   if (update.status && update.status !== currentStatus) {
@@ -1136,12 +1153,13 @@ export async function updateOrderByAdmin(
     set.orderStatus = update.status;
     if (update.status === "Cancelled") {
       restoreStock = true;
-      if (current.paymentMethod === "online" && currentPaymentStatus === "pending") {
+      if (isPrepaid && currentPaymentStatus === "pending") {
         set.paymentStatus = "failed";
         set.paymentError = "Order cancelled by store.";
       }
-      if (current.paymentMethod === "online" && currentPaymentStatus === "completed") {
-        // Paid online orders must be refunded (or flagged for manual refund).
+      if (isPrepaid && currentPaymentStatus === "completed") {
+        // Paid Razorpay / WhatsApp Pay orders must be refunded (or flagged for
+        // a manual refund handled by the store owner).
         set.refundStatus = update.refund?.status || "pending";
         if (update.refund?.refundId) set.refundId = update.refund.refundId;
         if (update.refund?.status === "completed") set.refundedAt = new Date();
@@ -1162,6 +1180,11 @@ export async function updateOrderByAdmin(
       set.paymentStatus = "completed";
       set.paidAt = new Date();
       set.paymentError = "";
+      // WhatsApp Pay orders are created as "Pending" until the owner verifies
+      // the UPI credit; confirming the payment also confirms the order.
+      if (isManualUpi && effectiveStatus === "Pending" && !set.orderStatus) {
+        set.orderStatus = "Confirmed";
+      }
     } else if (update.paymentStatus === "failed") {
       set.paymentStatus = "failed";
     } else {
@@ -1174,8 +1197,11 @@ export async function updateOrderByAdmin(
   }
 
   if (update.refundStatus && update.refundStatus !== current.refundStatus) {
-    if (!(current.paymentMethod === "online" && currentPaymentStatus === "completed")) {
-      throw new AppError("Refunds can only be recorded for paid online orders.", 400);
+    if (!(isPrepaid && currentPaymentStatus === "completed")) {
+      throw new AppError(
+        "Refunds can only be recorded for paid online or WhatsApp/UPI orders.",
+        400
+      );
     }
     set.refundStatus = update.refundStatus;
     if (update.refundStatus === "completed") {

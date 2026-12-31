@@ -1,4 +1,4 @@
-import { STORE } from "./constants";
+import { STORE, getPaymentMethodLabel } from "./constants";
 
 export interface EmailResult {
   status: "sent" | "failed" | "skipped_unconfigured";
@@ -115,7 +115,7 @@ export async function sendOrderEmails(
       <p><strong>Order ID:</strong> ${escapeHtml(order.orderNumber)}<br/>
       <strong>Order Date:</strong> ${escapeHtml(orderDate)}<br/>
       <strong>Order Status:</strong> ${escapeHtml(order.orderStatus || "Confirmed")}<br/>
-      <strong>Payment Method:</strong> ${escapeHtml(String(order.paymentMethod || "cod").toUpperCase())}<br/>
+      <strong>Payment Method:</strong> ${escapeHtml(getPaymentMethodLabel(String(order.paymentMethod || "cod")))}<br/>
       <strong>Payment Status:</strong> ${escapeHtml(order.paymentStatus || "pending")}</p>
       <h3 style="color:#fbbf24;">Customer &amp; Shipping Details</h3>
       <p><strong>Name:</strong> ${escapeHtml(order.customer?.name)}<br/>
@@ -146,13 +146,23 @@ export async function sendOrderEmails(
     </div>
   `;
 
+  const awaitingUpi =
+    order.paymentMethod === "whatsapp" && order.paymentStatus !== "completed";
+  const customerHeading = awaitingUpi
+    ? `Order Placed — Payment Pending — ${escapeHtml(order.orderNumber)}`
+    : `Order Confirmed — ${escapeHtml(order.orderNumber)}`;
+  const customerNote = awaitingUpi
+    ? `<p style="color:#fbbf24;font-size:13px;">Your order is reserved. Please pay via UPI from the order page and send the payment screenshot on WhatsApp — we confirm your order as soon as the payment is received.</p>`
+    : "";
+
   const customerHtml = `
     <div style="font-family:Arial,sans-serif;background:#040914;color:#f8fafc;padding:24px;border-radius:12px;">
-      <h2 style="color:#00e5ff;margin-top:0;">Order Confirmed — ${escapeHtml(order.orderNumber)}</h2>
+      <h2 style="color:#00e5ff;margin-top:0;">${customerHeading}</h2>
       <p>Hi ${escapeHtml(order.customer?.name)}, thank you for ordering from <strong>${escapeHtml(STORE.name)}</strong>!</p>
+      ${customerNote}
       <p><strong>Order ID:</strong> ${escapeHtml(order.orderNumber)}<br/>
       <strong>Order Status:</strong> ${escapeHtml(order.orderStatus || "Confirmed")}<br/>
-      <strong>Payment Method:</strong> ${escapeHtml(String(order.paymentMethod || "cod").toUpperCase())}<br/>
+      <strong>Payment Method:</strong> ${escapeHtml(getPaymentMethodLabel(String(order.paymentMethod || "cod")))}<br/>
       <strong>Payment Status:</strong> ${escapeHtml(order.paymentStatus || "pending")}</p>
       <table style="width:100%;border-collapse:collapse;color:#f8fafc;font-size:14px;margin-top:12px;">
         <thead>
@@ -192,7 +202,9 @@ export async function sendOrderEmails(
     sendCustomer
       ? sendViaResend({
           to: String(order.customer.email),
-          subject: `Order Confirmed: ${order.orderNumber} — ${STORE.name}`,
+          subject: awaitingUpi
+            ? `Order Placed — Payment Pending: ${order.orderNumber} — ${STORE.name}`
+            : `Order Confirmed: ${order.orderNumber} — ${STORE.name}`,
           html: customerHtml,
           replyTo: adminTo,
         })

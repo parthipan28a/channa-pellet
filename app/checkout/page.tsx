@@ -15,15 +15,27 @@ import {
   Landmark,
   Wallet,
   Lock,
+  MessageCircle,
 } from "lucide-react";
 import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 import { formatCurrency } from "@/lib/pricing";
+
+interface WhatsappPayInfo {
+  enabled: boolean;
+  upiId: string | null;
+  payeeName: string | null;
+}
 
 interface PaymentConfig {
   provider: string;
   enabled: boolean;
   keyId: string | null;
+  whatsapp?: WhatsappPayInfo;
 }
+
+type CheckoutPaymentMethod = "cod" | "online" | "whatsapp";
+
+const WHATSAPP_DISABLED: WhatsappPayInfo = { enabled: false, upiId: null, payeeName: null };
 
 interface RazorpaySuccessResponse {
   razorpay_payment_id: string;
@@ -89,7 +101,7 @@ export default function CheckoutPage() {
   const { user, isLoading: authLoading } = useAuth();
 
   const [formData, setFormData] = useState(INITIAL_FORM);
-  const [paymentMethod, setPaymentMethod] = useState<"cod" | "online">("cod");
+  const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethod>("cod");
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(true);
   const [stage, setStage] = useState<PaymentStage>("idle");
@@ -118,12 +130,23 @@ export default function CheckoutPage() {
       .then((data: PaymentConfig) => {
         if (!active) return;
         setPaymentConfig(data);
-        if (data.enabled && !methodTouchedRef.current) {
-          setPaymentMethod("online");
+        if (!methodTouchedRef.current) {
+          if (data.enabled) {
+            setPaymentMethod("online");
+          } else if (data.whatsapp?.enabled) {
+            setPaymentMethod("whatsapp");
+          }
         }
       })
       .catch(() => {
-        if (active) setPaymentConfig({ provider: "razorpay", enabled: false, keyId: null });
+        if (active) {
+          setPaymentConfig({
+            provider: "razorpay",
+            enabled: false,
+            keyId: null,
+            whatsapp: WHATSAPP_DISABLED,
+          });
+        }
       })
       .finally(() => {
         if (active) setConfigLoading(false);
@@ -134,6 +157,7 @@ export default function CheckoutPage() {
   }, []);
 
   const onlineAvailable = Boolean(paymentConfig?.enabled);
+  const whatsappAvailable = Boolean(paymentConfig?.whatsapp?.enabled);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -251,6 +275,30 @@ export default function CheckoutPage() {
     }
   }, [buildPayload, clearCart, router]);
 
+  const placeWhatsappOrder = useCallback(async () => {
+    setStage("creating");
+    setError("");
+    setPendingOrderId(null);
+    try {
+      const res = await fetch("/api/payments/whatsapp/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Unable to start WhatsApp Pay.");
+      }
+      clearCart();
+      router.push(
+        `/checkout/success/${encodeURIComponent(data.order._id)}?token=${encodeURIComponent(data.token)}`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong while placing your order.");
+      setStage("idle");
+    }
+  }, [buildPayload, clearCart, router]);
+
   const placeOnlineOrder = useCallback(async () => {
     setStage("creating");
     setError("");
@@ -355,10 +403,16 @@ export default function CheckoutPage() {
 
     if (paymentMethod === "online") {
       if (!onlineAvailable) {
-        setError("Online payment is not available right now. Please choose Cash on Delivery.");
+        setError("Online payment is not available right now. Please choose another payment method.");
         return;
       }
       await placeOnlineOrder();
+    } else if (paymentMethod === "whatsapp") {
+      if (!whatsappAvailable) {
+        setError("WhatsApp Pay is not available right now. Please choose Cash on Delivery.");
+        return;
+      }
+      await placeWhatsappOrder();
     } else {
       await placeCodOrder();
     }
@@ -396,7 +450,9 @@ export default function CheckoutPage() {
           ? "Verifying payment..."
           : paymentMethod === "online"
             ? `Pay ${formatCurrency(total)} Securely`
-            : "Place Order (Cash on Delivery)";
+            : paymentMethod === "whatsapp"
+              ? `Place Order & Pay ${formatCurrency(total)} via UPI`
+              : "Place Order (Cash on Delivery)";
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
@@ -630,12 +686,60 @@ export default function CheckoutPage() {
                   <p className="text-xs text-slate-300">
                     {onlineAvailable
                       ? "Secure payment via Razorpay. Your order is confirmed instantly once payment succeeds."
-                      : "Online payments are not enabled for this store yet. Please choose Cash on Delivery."}
+                      : "Online payments are not enabled for this store yet. Please choose another payment method."}
                   </p>
                   {onlineAvailable && paymentMethod === "online" && (
                     <p className="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
                       <Lock className="w-3 h-3" /> Payments are processed securely by Razorpay. We never see or
                       store your card details.
+                    </p>
+                  )}
+                </div>
+              </label>
+
+              <label
+                className={`flex items-start gap-3 p-4 rounded-xl border bg-aquatic-950/60 transition-colors ${
+                  whatsappAvailable
+                    ? "border-aquatic-700 cursor-pointer hover:border-aqua-neon"
+                    : "border-aquatic-700/50 opacity-60 cursor-not-allowed"
+                } ${paymentMethod === "whatsapp" ? "border-aqua-neon" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  value="whatsapp"
+                  checked={paymentMethod === "whatsapp"}
+                  disabled={!whatsappAvailable || submitting || configLoading}
+                  onChange={() => {
+                    methodTouchedRef.current = true;
+                    setPaymentMethod("whatsapp");
+                    setError("");
+                  }}
+                  className="mt-1 w-4 h-4 text-aqua-neon focus:ring-0"
+                />
+                <div className="space-y-1">
+                  <div className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
+                    <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                    <span>WhatsApp Pay — UPI (GPay, PhonePe, Paytm)</span>
+                    {whatsappAvailable ? (
+                      <span className="text-[10px] bg-emerald-500/15 text-emerald-500 px-2 py-0.5 rounded font-bold">
+                        Pay via UPI
+                      </span>
+                    ) : (
+                      <span className="text-[10px] bg-amber-500/20 text-gold-400 px-2 py-0.5 rounded font-bold">
+                        {configLoading ? "Checking..." : "Not Configured"}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    {whatsappAvailable
+                      ? "Pay to our UPI ID from any UPI app, send the payment screenshot on WhatsApp, and we confirm your order as soon as payment is received."
+                      : "WhatsApp Pay is not enabled for this store yet. Please choose another payment method."}
+                  </p>
+                  {whatsappAvailable && paymentMethod === "whatsapp" && (
+                    <p className="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
+                      <Lock className="w-3 h-3" /> On the next step you&apos;ll get the UPI ID, QR code and
+                      WhatsApp buttons. Your order is reserved while you pay.
                     </p>
                   )}
                 </div>
@@ -718,7 +822,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
               <div className="border-t border-aquatic-800 pt-3 flex justify-between text-base font-black text-white">
-                <span>Total {paymentMethod === "online" ? "Payable" : "Due"}</span>
+                <span>Total {paymentMethod === "cod" ? "Due" : "Payable"}</span>
                 <span className="text-lg text-aqua-neon">{formatCurrency(total)}</span>
               </div>
               <p className="text-[11px] text-slate-500 pt-1">
@@ -748,6 +852,13 @@ export default function CheckoutPage() {
               <p className="text-[11px] text-slate-500 text-center">
                 Do not close this page while the payment window is open. If you close the
                 payment window without paying, your order is released automatically.
+              </p>
+            )}
+
+            {paymentMethod === "whatsapp" && whatsappAvailable && (
+              <p className="text-[11px] text-slate-500 text-center">
+                On the next step you&apos;ll get a UPI QR code / UPI ID and a WhatsApp button to send
+                your order and payment screenshot.
               </p>
             )}
           </div>

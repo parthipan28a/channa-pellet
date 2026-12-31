@@ -17,6 +17,8 @@
  *   MOCK_URL (default http://127.0.0.1:4010)
  *   SMOKE_ADMIN_EMAIL / SMOKE_ADMIN_PASSWORD (defaults match .env.example dev admin)
  *   SMOKE_SKIP_ONLINE=1 to skip the online payment section
+ *   WHATSAPP_PAY_NUMBER + WHATSAPP_PAY_UPI_ID on the app enable the optional
+ *   WhatsApp Pay (UPI) section; it is skipped when the app reports it disabled.
  *
  * Note: the test uses the dev in-memory store and expects the seeded product
  * to have stock; restart the dev server to reset state between runs.
@@ -650,6 +652,123 @@ async function main() {
       "revenue counts delivered COD + kept paid online order (₹359 + ₹359) and excludes cancelled/refunded orders"
     );
     eq(Number(finalStats.body.stats.pendingPaymentsCount), 0, "no stale pending payments remain");
+  }
+
+  /* ------------------------------------------------------------------ */
+  if (!config.body.whatsapp?.enabled) {
+    console.log("\nSkipping WhatsApp Pay section (not configured on the app)");
+  } else {
+    step("WhatsApp Pay (UPI): reserve → mark paid → confirm → refund flag");
+    const waUpiId = String(config.body.whatsapp.upiId);
+    const stockBeforeWa = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
+
+    const wa1 = await request("POST", "/api/payments/whatsapp/order", {
+      cookie: userCookie,
+      body: { customer: customer(userEmail), products: [{ productId: seedProduct._id, quantity: 1 }] },
+    });
+    eq(wa1.status, 201, "WhatsApp Pay order creation returns 201");
+    ok(typeof wa1.body.token === "string" && wa1.body.token.length >= 32, "WhatsApp Pay returns a one-time token");
+    eq(wa1.body.order.total, 359, "WhatsApp Pay order total is ₹359 (server priced)");
+    eq(wa1.body.payment.upiId, waUpiId, "WhatsApp Pay returns the store UPI ID");
+
+    const waOrder1 = (await request("GET", `/api/orders/${wa1.body.order._id}`, { cookie: userCookie })).body.order;
+    eq(waOrder1.paymentMethod, "whatsapp", "order stores paymentMethod whatsapp");
+    eq(waOrder1.orderStatus, "Pending", "WhatsApp Pay order starts Pending");
+    eq(waOrder1.paymentStatus, "pending", "WhatsApp Pay order starts payment pending");
+    eq(waOrder1.checkoutTokenHash, undefined, "checkout token hash is never exposed");
+    stockAfter = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
+    eq(stockAfter, stockBeforeWa - 1, "WhatsApp Pay order reserves stock immediately");
+
+    const waPayPage = await request("GET", `/checkout/success/${wa1.body.order._id}?token=${wa1.body.token}`);
+    eq(waPayPage.status, 200, "payment page loads with the one-time token");
+    ok(waPayPage.text.includes(waUpiId), "payment page shows the store UPI ID");
+    ok(waPayPage.text.includes("wa.me/"), "payment page includes WhatsApp buttons");
+    ok(waPayPage.text.includes("upi://pay?"), "payment page includes a UPI deep link");
+    eq((await request("GET", `/checkout/success/${wa1.body.order._id}?token=wrong-token`)).status, 200, "wrong token does not expose the order");
+    ok(
+      !(await request("GET", `/checkout/success/${wa1.body.order._id}?token=wrong-token`)).text.includes(wa1.body.order.orderNumber),
+      "wrong token page hides order details"
+    );
+
+    const waPaid = await request("PUT", `/api/orders/${wa1.body.order._id}`, {
+      cookie: adminCookie,
+      body: { paymentStatus: "completed", paymentReference: "UTR-SMOKE-123456" },
+    });
+    eq(waPaid.status, 200, "admin can mark a WhatsApp Pay order as paid");
+    eq(waPaid.body.order.paymentStatus, "completed", "payment is marked completed");
+    eq(waPaid.body.order.orderStatus, "Confirmed", "marking paid auto-confirms the Pending order");
+    eq(waPaid.body.order.paymentReference, "UTR-SMOKE-123456", "UPI reference is stored");
+    ok(Boolean(waPaid.body.order.paidAt), "paidAt timestamp is stored");
+    stockAfter = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
+    eq(stockAfter, stockBeforeWa - 1, "paid WhatsApp Pay order keeps its reserved stock");
+
+    const waRefundCancel = await request("PUT", `/api/orders/${wa1.body.order._id}`, { cookie: adminCookie, body: { status: "Cancelled" } });
+    eq(waRefundCancel.status, 200, "admin can cancel a paid WhatsApp Pay order");
+    eq(waRefundCancel.body.order.refundStatus, "pending", "paid WhatsApp Pay cancellation flags a manual refund");
+    stockAfter = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
+    eq(stockAfter, stockBeforeWa, "cancelling the paid WhatsApp order restores its unit");
+    const waRefundDone = await request("PUT", `/api/orders/${wa1.body.order._id}`, { cookie: adminCookie, body: { refundStatus: "completed" } });
+    eq(waRefundDone.status, 200, "admin can mark the manual UPI refund completed");
+    eq(waRefundDone.body.order.refundStatus, "completed", "manual refund status is completed");
+
+    step("WhatsApp Pay (UPI): customer cancel releases stock; cancelled orders cannot be paid");
+    const wa2 = await request("POST", "/api/payments/whatsapp/order", {
+      cookie: userCookie,
+      body: { customer: customer(userEmail), products: [{ productId: seedProduct._id, quantity: 2 }] },
+    });
+    eq(wa2.status, 201, "second WhatsApp Pay order returns 201");
+    eq(Number(wa2.body.order.total), 598, "second WhatsApp Pay order total is ₹598");
+    stockAfter = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
+    eq(stockAfter, stockBeforeWa - 2, "second WhatsApp Pay order reserved 2 units");
+
+    eq(
+      (await request("POST", "/api/payments/whatsapp/cancel", { body: { orderId: wa2.body.order._id, token: "wrong-token-123456" } })).status,
+      403,
+      "WhatsApp Pay cancel rejects a wrong token"
+    );
+    const wa2Cancel = await request("POST", "/api/payments/whatsapp/cancel", { body: { orderId: wa2.body.order._id, token: wa2.body.token } });
+    eq(wa2Cancel.status, 200, "customer can cancel an unpaid WhatsApp Pay order");
+    eq(wa2Cancel.body.cancelled, true, "unpaid WhatsApp Pay order is cancelled");
+    eq(wa2Cancel.body.paymentStatus, "failed", "unpaid cancelled order is marked failed");
+    stockAfter = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
+    eq(stockAfter, stockBeforeWa, "customer cancel restored the 2 reserved units");
+    const wa2Again = await request("POST", "/api/payments/whatsapp/cancel", { body: { orderId: wa2.body.order._id, token: wa2.body.token } });
+    eq(wa2Again.status, 200, "second WhatsApp Pay cancel is idempotent");
+    eq(wa2Again.body.cancelled, false, "second cancel does not double-release stock");
+    eq(
+      (await request("PUT", `/api/orders/${wa2.body.order._id}`, { cookie: adminCookie, body: { paymentStatus: "completed" } })).status,
+      400,
+      "cancelled WhatsApp Pay order cannot be marked as paid"
+    );
+
+    const wa3 = await request("POST", "/api/payments/whatsapp/order", {
+      cookie: userCookie,
+      body: { customer: customer(userEmail), products: [{ productId: seedProduct._id, quantity: 1 }] },
+    });
+    eq(wa3.status, 201, "third WhatsApp Pay order returns 201");
+    const wa3Cancel = await request("PUT", `/api/orders/${wa3.body.order._id}`, { cookie: adminCookie, body: { status: "Cancelled" } });
+    eq(wa3Cancel.status, 200, "admin can cancel an unpaid WhatsApp Pay order");
+    eq(wa3Cancel.body.order.paymentStatus, "failed", "store-cancelled unpaid WhatsApp Pay order is marked failed");
+    stockAfter = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
+    eq(stockAfter, stockBeforeWa, "store cancel restored the reserved unit");
+
+    // Unauthenticated / forged attempts are rejected.
+    eq(
+      (await request("POST", "/api/payments/whatsapp/order", {
+        body: { customer: customer(userEmail), products: [{ productId: seedProduct._id, quantity: 51 }] },
+      })).status,
+      400,
+      "WhatsApp Pay order rejects excessive quantity"
+    );
+    eq(
+      (await request("PUT", `/api/orders/${wa3.body.order._id}`, { body: { paymentStatus: "completed" } })).status,
+      401,
+      "marking a WhatsApp Pay order paid requires admin auth"
+    );
+
+    const waStats = await request("GET", "/api/admin/stats", { cookie: adminCookie });
+    eq(Number(waStats.body.stats.pendingPaymentsCount), 0, "no stale pending payments remain after WhatsApp Pay checks");
+    eq(Number(waStats.body.stats.totalSales), 718, "cancelled WhatsApp Pay orders do not count as revenue");
   }
 
   /* ------------------------------------------------------------------ */

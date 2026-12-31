@@ -12,7 +12,7 @@ import {
   Clock,
   Star,
 } from "lucide-react";
-import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
+import { LOW_STOCK_THRESHOLD, getPaymentMethodShortLabel } from "@/lib/constants";
 import { formatCurrency } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
@@ -228,7 +228,7 @@ export default async function AdminDashboardPage() {
                               : "bg-amber-500/10 text-amber-600 border-amber-500/30"
                         }`}
                       >
-                        {ord.paymentMethod === "online" ? "Online" : "COD"} · {ord.paymentStatus || "pending"}
+                        {getPaymentMethodShortLabel(ord.paymentMethod)} · {ord.paymentStatus || "pending"}
                       </span>
                     </td>
                     <td className="py-3 pr-3">
