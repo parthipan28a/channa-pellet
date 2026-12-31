@@ -4,8 +4,8 @@ A production-ready e-commerce web application for **CHANNA PELLET** — a 250g r
 
 ## Live Demo
 
-- **Storefront:** https://casey-programming-destination-msie.trycloudflare.com
-- **Admin panel:** https://casey-programming-destination-msie.trycloudflare.com/admin
+- **Storefront:** https://trusted-solving-immigrants-tested.trycloudflare.com
+- **Admin panel:** https://trusted-solving-immigrants-tested.trycloudflare.com/admin
 
 > The live demo is self-hosted on a Windows machine (local MongoDB + Cloudflare quick tunnel) — see [Self-hosting on Windows](#self-hosting-on-windows-local-mongodb--cloudflare-quick-tunnel). A quick-tunnel URL changes whenever `cloudflared` restarts, so update this link if the tunnel is restarted. The storefront accepts Cash on Delivery orders by default; WhatsApp Pay (UPI), online payments (Razorpay) and email (Resend) are enabled once their environment keys are configured.
 
@@ -220,6 +220,13 @@ If you do not have a cloud host yet, the same production build can run on a Wind
 
 1. Extract the MongoDB Windows zip to `C:\ProgramData\ChannaServer\mongodb` and put `cloudflared.exe` in `C:\ProgramData\ChannaServer\tools`.
 2. Copy the production values into `.env.production.local` (gitignored) and run `npm run build`.
-3. Run `scripts/start-production.ps1`. It registers/starts the `ChannaMongoDB` Windows service (auto-start), launches `npm run start` on port 3000 and opens a public `https://*.trycloudflare.com` tunnel, saving the current URL to `C:\ProgramData\ChannaServer\logs\current-url.txt`.
+3. Run `scripts/start-production.ps1`. It registers/starts the `ChannaMongoDB` Windows service (auto-start), launches `npm run start` on port 3000 and opens a public `https://*.trycloudflare.com` tunnel (HTTP/2 over TCP, which is much more stable than QUIC/UDP on home/ISP networks), saving the current URL to `C:\ProgramData\ChannaServer\logs\current-url.txt`.
+4. Register the watchdog so the stack recovers automatically (MongoDB service, Next.js server on port 3000, and cloudflared's `/ready` endpoint; restarts cloudflared after 2 failed checks and records the new URL in `current-url.txt` and `watchdog.log`):
+   ```powershell
+   $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "E:\Freelance\channa-pellet\scripts\watchdog.ps1" -ServerRoot "C:\ProgramData\ChannaServer"'
+   $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Days 3650)
+   Register-ScheduledTask -TaskName "ChannaPelletWatchdog" -Action $action -Trigger $trigger -User "SYSTEM" -RunLevel Highest -Settings (New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -StartWhenAvailable) -Force
+   ```
+   An "Error 1033" Cloudflare page means the tunnel momentarily lost its connection to Cloudflare's edge; the watchdog and HTTP/2 transport keep that from lasting.
 
-Quick-tunnel URLs are temporary and change whenever `cloudflared` restarts; use a named Cloudflare tunnel or a cloud host for a permanent domain.
+Quick-tunnel URLs are temporary and change whenever `cloudflared` is restarted (including by the watchdog); if that happens, update `NEXT_PUBLIC_SITE_URL` in `.env.production.local` and rebuild so links in emails/WhatsApp messages use the new URL. For a permanent domain, use a named Cloudflare tunnel (`cloudflared tunnel login` + `cloudflared tunnel create`) or a cloud host.

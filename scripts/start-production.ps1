@@ -79,8 +79,10 @@ if (-not $NoTunnel) {
     $cf = Get-Process -Name "cloudflared" -ErrorAction SilentlyContinue
     if (-not $cf) {
       Remove-Item $tunnelLog -ErrorAction SilentlyContinue
+      # HTTP/2 over TCP is far more stable than QUIC/UDP on home/ISP networks
+      # (QUIC silently stalls and causes Cloudflare "Error 1033" pages).
       Start-Process -FilePath $cloudflared `
-        -ArgumentList @("tunnel", "--url", "http://localhost:$Port", "--no-autoupdate", "--logfile", $tunnelLog) `
+        -ArgumentList @("tunnel", "--url", "http://localhost:$Port", "--no-autoupdate", "--protocol", "http2", "--logfile", $tunnelLog) `
         -WindowStyle Hidden | Out-Null
     }
     for ($i = 0; $i -lt 30; $i++) {
