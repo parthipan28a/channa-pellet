@@ -4,8 +4,8 @@ A production-ready e-commerce web application for **CHANNA PELLET** — a 250g r
 
 ## Live Demo
 
-- **Storefront:** https://trusted-solving-immigrants-tested.trycloudflare.com
-- **Admin panel:** https://trusted-solving-immigrants-tested.trycloudflare.com/admin
+- **Storefront:** https://ventures-img-assessing-scores.trycloudflare.com
+- **Admin panel:** https://ventures-img-assessing-scores.trycloudflare.com/admin
 
 > The live demo is self-hosted on a Windows machine (local MongoDB + Cloudflare quick tunnel) — see [Self-hosting on Windows](#self-hosting-on-windows-local-mongodb--cloudflare-quick-tunnel). A quick-tunnel URL changes whenever `cloudflared` restarts, so update this link if the tunnel is restarted. The storefront accepts Cash on Delivery orders by default; WhatsApp Pay (UPI), online payments (Razorpay) and email (Resend) are enabled once their environment keys are configured.
 
