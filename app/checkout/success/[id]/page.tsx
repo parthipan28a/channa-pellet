@@ -10,6 +10,10 @@ import {
   Truck,
   ShieldCheck,
   MessageCircle,
+  Home,
+  ShoppingBag,
+  MapPin,
+  Mail,
 } from "lucide-react";
 import { getOrderById, getOrderForSuccess } from "@/lib/store";
 import { getServerSessionUser } from "@/lib/session";
@@ -55,31 +59,34 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
 
   if (!order) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-6">
-        <div className="w-20 h-20 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mx-auto text-red-500">
-          <XCircle className="w-10 h-10" />
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-3xl font-black text-white">Order not found</h1>
-          <p className="text-sm text-slate-300">
+      <div className="shell max-w-xl px-4 py-16 sm:py-24">
+        <div className="relative overflow-hidden rounded-[36px] border border-night-900/[0.07] bg-white px-6 py-12 text-center shadow-[0_36px_70px_-50px_rgba(8,35,38,0.55)] sm:px-10">
+          <div className="pointer-events-none absolute left-1/2 top-0 h-48 w-80 -translate-x-1/2 rounded-full bg-red-200/40 blur-3xl" aria-hidden="true" />
+          <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-500 ring-8 ring-red-50/60">
+            <XCircle className="h-9 w-9" />
+          </div>
+          <h1 className="relative mt-5 font-display text-3xl font-semibold tracking-tight text-night-900 sm:text-4xl">
+            Order not found
+          </h1>
+          <p className="relative mx-auto mt-3 max-w-md text-sm leading-relaxed text-night-900/65">
             We couldn&apos;t find this order. The link may be incomplete or the order may belong to
             another account. If you placed an order and need help, contact us at{" "}
             <a
               href={`mailto:${STORE.supportEmail}`}
-              className="text-aqua-neon font-semibold hover:underline"
+              className="font-bold text-brass-700 underline decoration-brass-400/60 underline-offset-4"
             >
               {STORE.supportEmail}
             </a>
             .
           </p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-4 pt-2">
-          <Link href="/" className="btn-primary py-3 px-6 text-xs uppercase tracking-wider font-bold">
-            Return to Home
-          </Link>
-          <Link href="/account/orders" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
-            My Orders
-          </Link>
+          <div className="relative mt-7 flex flex-wrap justify-center gap-3">
+            <Link href="/" className="btn-primary px-6 py-3 text-sm">
+              <Home className="h-4 w-4" /> Return to Home
+            </Link>
+            <Link href="/account/orders" className="btn-outline px-6 py-3 text-sm">
+              My Orders
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -118,13 +125,19 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
 
   const items = Array.isArray(order.products) ? order.products : [];
 
+  const statusTone = cancelled
+    ? { ring: "border-red-200 bg-red-50 text-red-600 ring-red-100/70", glow: "bg-red-300/30", chip: "bg-red-500" }
+    : pendingPayment
+      ? { ring: "border-amber-200 bg-amber-50 text-amber-700 ring-amber-100/70", glow: "bg-amber-300/40", chip: "bg-amber-500" }
+      : { ring: "border-emerald-200 bg-emerald-50 text-emerald-700 ring-emerald-100/70", glow: "bg-emerald-300/35", chip: "bg-emerald-500" };
+
   // UPI payment panel for reserved, unpaid WhatsApp Pay orders.
   let whatsappPanel: React.ReactNode = null;
   if (isWhatsapp && pendingPayment) {
     const waConfig = getWhatsappPayConfig();
     if (!waConfig) {
       whatsappPanel = (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-700 text-xs">
+        <div className="rounded-[24px] border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
           UPI payment details are temporarily unavailable. Please contact us at{" "}
           <a href={`mailto:${STORE.supportEmail}`} className="font-bold underline">
             {STORE.supportEmail}
@@ -197,181 +210,249 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16 space-y-8">
+    <div className="shell max-w-4xl space-y-7 py-10 sm:py-16">
       {pendingPayment && <SuccessPoller />}
 
-      <div className="text-center space-y-5">
-        <div
-          className={`w-20 h-20 rounded-full border flex items-center justify-center mx-auto ${
-            cancelled
-              ? "bg-red-500/10 border-red-500/40 text-red-500"
-              : pendingPayment
-                ? "bg-amber-500/10 border-amber-500/40 text-amber-500"
-                : "bg-emerald-500/20 border-emerald-500/40 text-emerald-500"
-          }`}
-        >
-          {cancelled ? (
-            <XCircle className="w-10 h-10" />
-          ) : pendingPayment ? (
-            <Clock className="w-10 h-10" />
-          ) : (
-            <CheckCircle2 className="w-10 h-10" />
-          )}
-        </div>
+      {/* Status hero */}
+      <section className="theme-night relative isolate overflow-hidden rounded-[36px] border border-white/10 bg-night-900 px-6 py-10 text-center text-ivory-50 shadow-[0_44px_80px_-48px_rgba(8,35,38,0.9)] sm:px-10 sm:py-12">
+        <div className="pointer-events-none absolute inset-0 bg-caustics opacity-80" aria-hidden="true" />
+        <div className={`pointer-events-none absolute left-1/2 top-0 h-64 w-[460px] -translate-x-1/2 rounded-full blur-[100px] ${statusTone.glow}`} aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 bg-dots-dark opacity-25 [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" aria-hidden="true" />
 
-        <div className="space-y-2">
-          <h1 className="text-3xl font-black text-white">{heading}</h1>
-          <p className="text-sm text-slate-300 max-w-xl mx-auto">{subheading}</p>
-          {pendingPayment && (
-            <p className="text-xs text-slate-400">This page refreshes automatically while we wait.</p>
-          )}
-        </div>
-      </div>
-
-      {whatsappPanel}
-
-      <div className="p-6 rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 space-y-5 text-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
-            <span className="text-slate-400">Order Reference</span>
-            <span className="font-bold text-aqua-neon text-sm">{order.orderNumber}</span>
-          </div>
-          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
-            <span className="text-slate-400">Payment Method</span>
-            <span className="font-bold text-white flex items-center gap-1.5">
-              {isOnline ? (
-                <>
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Online Payment (Razorpay)
-                </>
-              ) : isWhatsapp ? (
-                <>
-                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600" /> WhatsApp Pay (UPI)
-                </>
+        <div className="relative">
+          <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
+            <span className={`absolute inset-0 rounded-full opacity-30 animate-ping ${statusTone.chip}`} aria-hidden="true" />
+            <span className={`relative flex h-20 w-20 items-center justify-center rounded-full border bg-white/10 backdrop-blur ${statusTone.ring}`}>
+              {cancelled ? (
+                <XCircle className="h-9 w-9" />
+              ) : pendingPayment ? (
+                <Clock className="h-9 w-9" />
               ) : (
-                <>
-                  <Truck className="w-3.5 h-3.5 text-gold-400" /> Cash on Delivery
-                </>
+                <CheckCircle2 className="h-9 w-9" />
               )}
             </span>
           </div>
-          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
-            <span className="text-slate-400">Order Status</span>
-            <span className="font-bold text-white">{order.orderStatus}</span>
-          </div>
-          <div className="flex justify-between sm:flex-col sm:justify-start gap-1 border-b border-aquatic-800 pb-3 sm:border-0 sm:pb-0">
-            <span className="text-slate-400">Payment Status</span>
-            <span
-              className={`font-bold capitalize ${
-                paid
-                  ? "text-emerald-500"
-                  : cancelled || order.paymentStatus === "failed"
-                    ? "text-red-500"
-                    : "text-amber-500"
-              }`}
-            >
-              {paid
-                ? "Paid"
-                : order.paymentStatus === "failed"
-                  ? "Failed / Not Paid"
-                  : "Pending"}
-            </span>
+
+          <span className="eyebrow eyebrow-dark mt-6">
+            <span className="h-1.5 w-1.5 rounded-full bg-brass-400" /> Order {order.orderNumber}
+          </span>
+          <h1 className="mx-auto mt-4 max-w-2xl font-display text-3xl font-semibold leading-[1.05] tracking-tight text-white sm:text-[2.75rem]">
+            {heading}
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-ivory-200/75">{subheading}</p>
+          {pendingPayment && (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-[11px] text-ivory-200/70">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" />
+              This page refreshes automatically while we wait.
+            </p>
+          )}
+
+          <div className="mt-7 flex flex-wrap justify-center gap-2.5">
+            {cancelled ? (
+              <>
+                <Link href="/shop" className="btn-gold px-7 py-3 text-xs font-extrabold uppercase tracking-wider">
+                  Try Again <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/" className="btn-outline px-7 py-3 text-xs font-extrabold uppercase tracking-wider">
+                  <Home className="h-3.5 w-3.5" /> Return to Home
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/shop" className="btn-gold px-7 py-3 text-xs font-extrabold uppercase tracking-wider">
+                  <ShoppingBag className="h-3.5 w-3.5" /> Shop More
+                </Link>
+                <Link href="/account/orders" className="btn-outline px-7 py-3 text-xs font-extrabold uppercase tracking-wider">
+                  My Orders
+                </Link>
+                <Link href="/" className="btn-outline px-7 py-3 text-xs font-extrabold uppercase tracking-wider">
+                  <Home className="h-3.5 w-3.5" /> Return to Home
+                </Link>
+              </>
+            )}
           </div>
         </div>
+      </section>
 
-        {order.razorpayPaymentId && (
-          <div className="text-[11px] text-slate-500 border-t border-aquatic-800 pt-3">
-            Razorpay Payment ID: <span className="font-mono">{order.razorpayPaymentId}</span>
+      {whatsappPanel}
+
+      {/* Order details */}
+      <section className="overflow-hidden rounded-[32px] border border-night-900/[0.07] bg-white shadow-[0_36px_70px_-52px_rgba(8,35,38,0.55)]">
+        <div className="border-b border-night-900/[0.07] bg-ivory-50/70 px-6 py-5 sm:px-8">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-night-900/45">
+                Order Reference
+              </span>
+              <span className="mt-1 block font-display text-lg font-semibold text-brass-700">{order.orderNumber}</span>
+            </div>
+            <div>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-night-900/45">
+                Payment Method
+              </span>
+              <span className="mt-1.5 flex items-center gap-1.5 text-sm font-bold text-night-900">
+                {isOnline ? (
+                  <>
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" /> Online Payment (Razorpay)
+                  </>
+                ) : isWhatsapp ? (
+                  <>
+                    <MessageCircle className="h-4 w-4 text-[#1faa53]" /> WhatsApp Pay (UPI)
+                  </>
+                ) : (
+                  <>
+                    <Truck className="h-4 w-4 text-brass-600" /> Cash on Delivery
+                  </>
+                )}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-night-900/45">
+                Order Status
+              </span>
+              <span className="mt-1.5 flex items-center gap-1.5 text-sm font-bold text-night-900">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    cancelled ? "bg-red-500" : pendingPayment ? "bg-amber-500" : "bg-emerald-500"
+                  }`}
+                />
+                {order.orderStatus}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-night-900/45">
+                Payment Status
+              </span>
+              <span
+                className={`mt-1.5 block text-sm font-bold capitalize ${
+                  paid ? "text-emerald-700" : cancelled || order.paymentStatus === "failed" ? "text-red-600" : "text-amber-700"
+                }`}
+              >
+                {paid
+                  ? "Paid"
+                  : order.paymentStatus === "failed"
+                    ? "Failed / Not Paid"
+                    : "Pending"}
+              </span>
+            </div>
           </div>
-        )}
 
-        {order.paymentReference && (
-          <div className="text-[11px] text-slate-500 border-t border-aquatic-800 pt-3">
-            UPI Payment Reference: <span className="font-mono">{order.paymentReference}</span>
-          </div>
-        )}
+          {(order.razorpayPaymentId || order.paymentReference) && (
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 border-t border-night-900/[0.07] pt-4 text-[11px] text-night-900/55">
+              {order.razorpayPaymentId && (
+                <span>
+                  Razorpay Payment ID: <span className="font-mono font-semibold text-night-900/75">{order.razorpayPaymentId}</span>
+                </span>
+              )}
+              {order.paymentReference && (
+                <span>
+                  UPI Payment Reference: <span className="font-mono font-semibold text-night-900/75">{order.paymentReference}</span>
+                </span>
+              )}
+            </div>
+          )}
+        </div>
 
-        <div className="border-t border-aquatic-800 pt-4 space-y-2">
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <Package className="w-4 h-4 text-gold-400" /> Order Items
-          </h2>
-          <div className="divide-y divide-aquatic-800/70">
-            {items.map((item: any, idx: number) => (
-              <div key={idx} className="py-2.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  { }
-                  <img
-                    src={getProductImageSrc(item.image)}
-                    alt={item.name}
-                    className={`w-10 h-10 rounded bg-aquatic-950 p-0.5 ${getProductImageFit(item.image)}`}
-                  />
-                  <div>
-                    <div className="font-bold text-white">{item.name}</div>
-                    <div className="text-slate-400">
-                      {item.weight || "250g"} &bull; Qty: {item.quantity}
+        <div className="grid grid-cols-1 gap-0 lg:grid-cols-12">
+          {/* Items + totals */}
+          <div className="space-y-5 px-6 py-6 sm:px-8 lg:col-span-7 lg:border-r lg:border-night-900/[0.07]">
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night-900">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brass-100 text-brass-700">
+                <Package className="h-4 w-4" />
+              </span>
+              Order Items
+            </h2>
+            <div className="divide-y divide-night-900/[0.06]">
+              {items.map((item: any, idx: number) => (
+                <div key={idx} className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-night-900/[0.07] bg-ivory-50 p-1.5">
+                      <img
+                        src={getProductImageSrc(item.image)}
+                        alt={item.name}
+                        className={`h-full w-full ${getProductImageFit(item.image)}`}
+                      />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold text-night-900">{item.name}</div>
+                      <div className="mt-0.5 text-xs text-night-900/55">
+                        {item.weight || "250g"} &bull; Qty: {item.quantity}
+                      </div>
                     </div>
                   </div>
+                  <span className="shrink-0 font-display text-lg font-semibold text-night-900">
+                    {formatCurrency(Number(item.price) * Number(item.quantity))}
+                  </span>
                 </div>
-                <span className="font-bold text-white">
-                  {formatCurrency(Number(item.price) * Number(item.quantity))}
+              ))}
+            </div>
+
+            <div className="space-y-2.5 border-t border-night-900/[0.07] pt-4 text-sm">
+              <div className="flex justify-between text-night-900/60">
+                <span>Subtotal</span>
+                <span className="font-semibold text-night-900">{formatCurrency(order.subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-night-900/60">
+                <span>Shipping</span>
+                <span className="font-semibold text-night-900">
+                  {Number(order.shipping) === 0 ? (
+                    <span className="text-xs font-bold uppercase tracking-wide text-emerald-700">FREE</span>
+                  ) : (
+                    formatCurrency(order.shipping)
+                  )}
                 </span>
               </div>
-            ))}
+              <div className="flex items-baseline justify-between border-t border-dashed border-night-900/10 pt-3.5">
+                <span className="font-bold text-night-900">
+                  Total {paid || !isPrepaid ? "Amount" : "Payable"}
+                </span>
+                <span className="font-display text-2xl font-semibold text-brass-700">
+                  {formatCurrency(order.total)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Delivery address + help */}
+          <div className="space-y-4 bg-ivory-50/50 px-6 py-6 sm:px-8 lg:col-span-5">
+            {order.customer && (
+              <div>
+                <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night-900">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-lagoon-400/15 text-night-700">
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  Delivery Address
+                </h2>
+                <address className="mt-3 space-y-1 text-sm not-italic leading-relaxed text-night-900/70">
+                  <span className="block font-bold text-night-900">{order.customer.name}</span>
+                  <span className="block">
+                    {order.customer.address}, {order.customer.city}, {order.customer.state} -{" "}
+                    {order.customer.pincode}
+                  </span>
+                  <span className="block text-xs text-night-900/55">Phone: {order.customer.phone}</span>
+                  <span className="block break-all text-xs text-night-900/55">Email: {order.customer.email}</span>
+                </address>
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-night-900/[0.07] bg-white p-4">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-night-900/50">
+                <Mail className="h-3.5 w-3.5 text-brass-600" /> Need help?
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-night-900/60">
+                Email us at{" "}
+                <a
+                  href={`mailto:${STORE.supportEmail}`}
+                  className="font-bold text-brass-700 underline decoration-brass-400/60 underline-offset-4"
+                >
+                  {STORE.supportEmail}
+                </a>{" "}
+                with order {order.orderNumber} and we&apos;ll reply within 24 hours.
+              </p>
+            </div>
           </div>
         </div>
-
-        <div className="border-t border-aquatic-800 pt-4 space-y-1.5">
-          <div className="flex justify-between text-slate-400">
-            <span>Subtotal</span>
-            <span className="font-semibold text-white">{formatCurrency(order.subtotal)}</span>
-          </div>
-          <div className="flex justify-between text-slate-400">
-            <span>Shipping</span>
-            <span className="font-semibold text-white">
-              {Number(order.shipping) === 0 ? "FREE" : formatCurrency(order.shipping)}
-            </span>
-          </div>
-          <div className="flex justify-between text-base font-black text-white pt-2 border-t border-aquatic-800">
-            <span>Total {paid || !isPrepaid ? "Amount" : "Payable"}</span>
-            <span className="text-gold-400">{formatCurrency(order.total)}</span>
-          </div>
-        </div>
-
-        {order.customer && (
-          <div className="border-t border-aquatic-800 pt-4 text-[11px] text-slate-400 leading-relaxed">
-            <span className="font-bold text-white block mb-1">Delivery Address</span>
-            {order.customer.name}, {order.customer.address}, {order.customer.city},{" "}
-            {order.customer.state} - {order.customer.pincode}
-            <br />
-            Phone: {order.customer.phone} &bull; Email: {order.customer.email}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap justify-center gap-4 pt-2">
-        {cancelled ? (
-          <>
-            <Link href="/shop" className="btn-primary py-3 px-6 text-xs uppercase tracking-wider font-bold">
-              Try Again
-            </Link>
-            <Link href="/" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
-              Return to Home
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link href="/" className="btn-primary py-3 px-6 text-xs uppercase tracking-wider font-bold inline-flex items-center gap-2">
-              <span>Return to Home</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-            <Link href="/shop" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
-              Shop More
-            </Link>
-            <Link href="/account/orders" className="btn-outline py-3 px-6 text-xs uppercase tracking-wider font-bold">
-              My Orders
-            </Link>
-          </>
-        )}
-      </div>
+      </section>
     </div>
   );
 }

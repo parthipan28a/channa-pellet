@@ -1,4 +1,4 @@
-import BackButton from "@/components/BackButton";
+import LegalPage from "@/components/LegalPage";
 import { STORE } from "@/lib/constants";
 
 export const metadata = {
@@ -55,37 +55,23 @@ const sections = [
 
 export default function TermsPage() {
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
-      <BackButton />
-      <div className="space-y-2">
-        <h1 className="text-3xl sm:text-4xl font-black text-white">Terms of Service</h1>
-        <p className="text-xs text-slate-400">Last updated: December 2026</p>
-      </div>
-      <div className="space-y-6">
-        {sections.map((section) => (
-          <section
-            key={section.title}
-            className="p-6 rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 space-y-3"
+    <LegalPage
+      eyebrow="Legal"
+      title="Terms of Service"
+      description="The ground rules for shopping with Channa Spectrum — pricing, payments, shipping and reviews."
+      sections={sections}
+      footerNote={
+        <>
+          Questions about these terms? Email us at{" "}
+          <a
+            href={`mailto:${STORE.supportEmail}`}
+            className="font-bold text-brass-700 underline decoration-brass-400/60 underline-offset-4"
           >
-            <h2 className="text-base font-bold text-white">{section.title}</h2>
-            {section.body.map((paragraph, i) => (
-              <p key={i} className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                {paragraph}
-              </p>
-            ))}
-          </section>
-        ))}
-        <section className="p-6 rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 space-y-2">
-          <h2 className="text-base font-bold text-white">Contact</h2>
-          <p className="text-xs sm:text-sm text-slate-300">
-            Questions about these terms? Email us at{" "}
-            <a href={`mailto:${STORE.supportEmail}`} className="text-aqua-neon font-semibold hover:underline">
-              {STORE.supportEmail}
-            </a>
-            .
-          </p>
-        </section>
-      </div>
-    </div>
+            {STORE.supportEmail}
+          </a>
+          .
+        </>
+      }
+    />
   );
 }

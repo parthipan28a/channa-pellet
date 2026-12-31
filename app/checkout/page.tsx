@@ -16,6 +16,11 @@ import {
   Wallet,
   Lock,
   MessageCircle,
+  ShoppingBag,
+  MapPin,
+  CreditCard,
+  Check,
+  Sparkles,
 } from "lucide-react";
 import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 import { formatCurrency } from "@/lib/pricing";
@@ -94,6 +99,16 @@ const INITIAL_FORM = {
   pincode: "",
   notes: "",
 };
+
+const inputClasses =
+  "w-full rounded-2xl border border-night-900/10 bg-ivory-50/70 px-4 py-3 text-sm text-night-900 placeholder:text-night-900/35 transition-all focus:border-brass-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brass-400/15";
+const labelClasses = "mb-1.5 block text-xs font-bold uppercase tracking-[0.14em] text-night-900/55";
+
+const STEPS = [
+  { id: 1, label: "Bag", icon: ShoppingBag },
+  { id: 2, label: "Details & Payment", icon: MapPin },
+  { id: 3, label: "Confirmation", icon: Check },
+];
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -346,7 +361,7 @@ export default function CheckoutPage() {
           contact: formData.phone.trim(),
         },
         notes: { orderNumber: orderRef.orderNumber },
-        theme: { color: "#173D2B" },
+        theme: { color: "#0D3134" },
         handler: (response: RazorpaySuccessResponse) => {
           if (flowFinished) return;
           flowFinished = true;
@@ -420,21 +435,27 @@ export default function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="max-w-xl mx-auto py-12 sm:py-20 px-4 space-y-6">
+      <div className="shell max-w-xl space-y-6 py-12 sm:py-20">
         <div>
           <BackButton />
         </div>
-        <div className="text-center space-y-4">
-          <h2 className="text-2xl font-bold text-white">Your cart is empty</h2>
-          <p className="text-sm text-slate-400">
+        <div className="relative overflow-hidden rounded-[36px] border border-night-900/[0.07] bg-white px-6 py-14 text-center shadow-[0_36px_70px_-50px_rgba(8,35,38,0.55)]">
+          <div className="pointer-events-none absolute left-1/2 top-0 h-48 w-80 -translate-x-1/2 rounded-full bg-brass-300/25 blur-3xl" aria-hidden="true" />
+          <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-dashed border-brass-500/40 bg-brass-100/60 text-brass-700">
+            <ShoppingBag className="h-9 w-9" />
+          </span>
+          <h2 className="relative mt-5 font-display text-3xl font-semibold tracking-tight text-night-900">
+            Your cart is empty
+          </h2>
+          <p className="relative mx-auto mt-2 max-w-sm text-sm text-night-900/60">
             Add products to your cart before proceeding to checkout.
           </p>
           <button
             type="button"
             onClick={() => router.push("/shop")}
-            className="btn-primary py-2.5 px-6 text-xs font-bold uppercase tracking-wider"
+            className="btn-gold relative mt-7 px-7 py-3.5 text-xs font-extrabold uppercase tracking-wider"
           >
-            Return to Shop
+            Return to Shop <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -454,416 +475,575 @@ export default function CheckoutPage() {
               ? `Place Order & Pay ${formatCurrency(total)} via UPI`
               : "Place Order (Cash on Delivery)";
 
+  const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
+
+  const payOptionBase =
+    "group relative flex cursor-pointer items-start gap-3.5 rounded-[22px] border p-4 transition-all duration-300 sm:p-5";
+  const payOptionIdle =
+    "border-night-900/[0.08] bg-ivory-50/60 hover:border-brass-400/70 hover:bg-white";
+  const payOptionSelected =
+    "border-brass-500 bg-white shadow-[0_22px_44px_-32px_rgba(177,118,29,0.65)] ring-2 ring-brass-400/25";
+  const payOptionDisabled = "cursor-not-allowed border-night-900/[0.06] bg-ivory-50/40 opacity-60";
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-      <div className="mb-6">
-        <BackButton />
-      </div>
-      <h1 className="text-3xl font-black text-white mb-8">Checkout</h1>
+    <div className="relative overflow-hidden">
+      <div className="pointer-events-none absolute -left-40 top-10 h-[420px] w-[420px] rounded-full bg-brass-300/20 blur-[130px]" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-40 top-[45%] h-[420px] w-[420px] rounded-full bg-lagoon-400/15 blur-[130px]" aria-hidden="true" />
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/40 text-red-500 text-xs flex items-start gap-2"
-        >
-          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <div className="space-y-1.5">
-            <p>{error}</p>
-            {pendingOrderId && (
-              <Link
-                href={`/checkout/success/${encodeURIComponent(pendingOrderId)}`}
-                className="inline-block font-bold underline hover:text-red-400"
-              >
-                View order status →
-              </Link>
-            )}
-          </div>
+      <div className="shell relative py-10 sm:py-14">
+        <div className="mb-6">
+          <BackButton />
         </div>
-      )}
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Shipping Form */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 p-6 space-y-4">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Truck className="w-5 h-5 text-aqua-neon" />
-              Delivery Address
-            </h2>
-
-            {!authLoading && !user && (
-              <p className="text-xs text-slate-400">
-                Checking out as a guest.{" "}
-                <Link href="/login" className="text-aqua-neon font-bold hover:underline">
-                  Sign in
-                </Link>{" "}
-                to track this order in your account and review delivered products.
-              </p>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label htmlFor="checkout-name" className="block text-slate-300 mb-1 font-semibold">
-                  Full Name *
-                </label>
-                <input
-                  id="checkout-name"
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  required
-                  autoComplete="name"
-                  placeholder="e.g. Rahul Sharma"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="checkout-email" className="block text-slate-300 mb-1 font-semibold">
-                  Email Address *
-                </label>
-                <input
-                  id="checkout-email"
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  autoComplete="email"
-                  placeholder="e.g. rahul@example.com"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="checkout-phone" className="block text-slate-300 mb-1 font-semibold">
-                  Phone Number *
-                </label>
-                <input
-                  id="checkout-phone"
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  required
-                  autoComplete="tel"
-                  placeholder="e.g. +91 98765 43210"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="checkout-address" className="block text-slate-300 mb-1 font-semibold">
-                  Street Address *
-                </label>
-                <input
-                  id="checkout-address"
-                  type="text"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  required
-                  autoComplete="street-address"
-                  placeholder="House/Flat No., Apartment, Street"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="checkout-city" className="block text-slate-300 mb-1 font-semibold">
-                  City *
-                </label>
-                <input
-                  id="checkout-city"
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  required
-                  autoComplete="address-level2"
-                  placeholder="City"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="checkout-state" className="block text-slate-300 mb-1 font-semibold">
-                  State *
-                </label>
-                <input
-                  id="checkout-state"
-                  type="text"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  required
-                  autoComplete="address-level1"
-                  placeholder="State"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="checkout-pincode" className="block text-slate-300 mb-1 font-semibold">
-                  Pincode *
-                </label>
-                <input
-                  id="checkout-pincode"
-                  type="text"
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  required
-                  inputMode="numeric"
-                  autoComplete="postal-code"
-                  maxLength={6}
-                  pattern="\d{6}"
-                  title="Enter a 6-digit PIN code"
-                  placeholder="6-digit PIN"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="checkout-notes" className="block text-slate-300 mb-1 font-semibold">
-                  Order Notes (Optional)
-                </label>
-                <input
-                  id="checkout-notes"
-                  type="text"
-                  name="notes"
-                  value={formData.notes}
-                  onChange={handleChange}
-                  placeholder="Special instructions"
-                  className="w-full bg-[#050e1a] border border-aquatic-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-aqua-neon"
-                />
-              </div>
-            </div>
+        {/* Header */}
+        <div className="mb-9 grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <span className="eyebrow eyebrow-light">
+              <Lock className="h-3.5 w-3.5 text-brass-600" /> Secure checkout
+            </span>
+            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.04] tracking-tight text-night-900 sm:text-5xl">
+              Checkout
+            </h1>
+            <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-night-900/60">
+              Enter your delivery details, pick how you want to pay, and we&apos;ll get your Channa
+              Pellet pouch packed for dispatch.
+            </p>
           </div>
 
-          {/* Payment Method */}
-          <div className="rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 p-6 space-y-4">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-gold-400" />
-              Payment Method
-            </h2>
-
-            <div className="space-y-3">
-              <label
-                className={`flex items-start gap-3 p-4 rounded-xl border bg-aquatic-950/60 transition-colors ${
-                  onlineAvailable
-                    ? "border-aquatic-700 cursor-pointer hover:border-aqua-neon"
-                    : "border-aquatic-700/50 opacity-60 cursor-not-allowed"
-                } ${paymentMethod === "online" ? "border-aqua-neon" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value="online"
-                  checked={paymentMethod === "online"}
-                  disabled={!onlineAvailable || submitting || configLoading}
-                  onChange={() => {
-                    methodTouchedRef.current = true;
-                    setPaymentMethod("online");
-                    setError("");
-                  }}
-                  className="mt-1 w-4 h-4 text-aqua-neon focus:ring-0"
-                />
-                <div className="space-y-1">
-                  <div className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
-                    <Landmark className="w-4 h-4 text-aqua-neon" />
-                    <span>Pay Online — UPI, Cards, NetBanking &amp; Wallets</span>
-                    {onlineAvailable ? (
-                      <span className="text-[10px] bg-emerald-500/15 text-emerald-500 px-2 py-0.5 rounded font-bold">
-                        Recommended
-                      </span>
-                    ) : (
-                      <span className="text-[10px] bg-amber-500/20 text-gold-400 px-2 py-0.5 rounded font-bold">
-                        {configLoading ? "Checking..." : "Not Configured"}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    {onlineAvailable
-                      ? "Secure payment via Razorpay. Your order is confirmed instantly once payment succeeds."
-                      : "Online payments are not enabled for this store yet. Please choose another payment method."}
-                  </p>
-                  {onlineAvailable && paymentMethod === "online" && (
-                    <p className="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
-                      <Lock className="w-3 h-3" /> Payments are processed securely by Razorpay. We never see or
-                      store your card details.
-                    </p>
-                  )}
-                </div>
-              </label>
-
-              <label
-                className={`flex items-start gap-3 p-4 rounded-xl border bg-aquatic-950/60 transition-colors ${
-                  whatsappAvailable
-                    ? "border-aquatic-700 cursor-pointer hover:border-aqua-neon"
-                    : "border-aquatic-700/50 opacity-60 cursor-not-allowed"
-                } ${paymentMethod === "whatsapp" ? "border-aqua-neon" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value="whatsapp"
-                  checked={paymentMethod === "whatsapp"}
-                  disabled={!whatsappAvailable || submitting || configLoading}
-                  onChange={() => {
-                    methodTouchedRef.current = true;
-                    setPaymentMethod("whatsapp");
-                    setError("");
-                  }}
-                  className="mt-1 w-4 h-4 text-aqua-neon focus:ring-0"
-                />
-                <div className="space-y-1">
-                  <div className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
-                    <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                    <span>WhatsApp Pay — UPI (GPay, PhonePe, Paytm)</span>
-                    {whatsappAvailable ? (
-                      <span className="text-[10px] bg-emerald-500/15 text-emerald-500 px-2 py-0.5 rounded font-bold">
-                        Pay via UPI
-                      </span>
-                    ) : (
-                      <span className="text-[10px] bg-amber-500/20 text-gold-400 px-2 py-0.5 rounded font-bold">
-                        {configLoading ? "Checking..." : "Not Configured"}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    {whatsappAvailable
-                      ? "Pay to our UPI ID from any UPI app, send the payment screenshot on WhatsApp, and we confirm your order as soon as payment is received."
-                      : "WhatsApp Pay is not enabled for this store yet. Please choose another payment method."}
-                  </p>
-                  {whatsappAvailable && paymentMethod === "whatsapp" && (
-                    <p className="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
-                      <Lock className="w-3 h-3" /> On the next step you&apos;ll get the UPI ID, QR code and
-                      WhatsApp buttons. Your order is reserved while you pay.
-                    </p>
-                  )}
-                </div>
-              </label>
-
-              <label
-                className={`flex items-start gap-3 p-4 rounded-xl border border-aquatic-700 bg-aquatic-950/60 cursor-pointer hover:border-aqua-neon transition-colors ${
-                  paymentMethod === "cod" ? "border-aqua-neon" : ""
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value="cod"
-                  checked={paymentMethod === "cod"}
-                  disabled={submitting}
-                  onChange={() => {
-                    methodTouchedRef.current = true;
-                    setPaymentMethod("cod");
-                    setError("");
-                  }}
-                  className="mt-1 w-4 h-4 text-aqua-neon focus:ring-0"
-                />
-                <div className="space-y-1">
-                  <div className="text-sm font-bold text-white flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-gold-400" />
-                    <span>Cash on Delivery (COD)</span>
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    Pay by cash or UPI when your order is delivered.
-                  </p>
-                </div>
-              </label>
-            </div>
+          {/* Step indicator */}
+          <div className="lg:col-span-5 lg:justify-self-end">
+            <ol className="flex items-center gap-1.5 rounded-full border border-night-900/[0.07] bg-white/80 p-1.5 shadow-[0_20px_40px_-34px_rgba(8,35,38,0.5)] backdrop-blur">
+              {STEPS.map((step, index) => {
+                const Icon = step.icon;
+                const active = step.id === 2;
+                const done = step.id < 2;
+                return (
+                  <li key={step.id} className="flex items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ${
+                        active
+                          ? "bg-night-900 text-ivory-50"
+                          : done
+                            ? "text-emerald-700"
+                            : "text-night-900/45"
+                      }`}
+                    >
+                      {done ? <Check className="h-3.5 w-3.5" /> : <Icon className={`h-3.5 w-3.5 ${active ? "text-brass-300" : ""}`} />}
+                      <span className="whitespace-nowrap">{step.label}</span>
+                    </span>
+                    {index < STEPS.length - 1 && <span className="h-px w-3 bg-night-900/15" aria-hidden="true" />}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </div>
 
-        {/* Order Review Sidebar */}
-        <div className="lg:col-span-5">
-          <div className="rounded-2xl bg-aquatic-850/80 border border-aquatic-700/80 p-6 space-y-5 sticky top-28">
-            <h2 className="text-lg font-bold text-white">Order Items ({items.length})</h2>
+        {error && (
+          <div
+            role="alert"
+            className="animate-fade-down mb-7 flex items-start gap-3 rounded-[22px] border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="space-y-1.5">
+              <p>{error}</p>
+              {pendingOrderId && (
+                <Link
+                  href={`/checkout/success/${encodeURIComponent(pendingOrderId)}`}
+                  className="inline-block font-bold underline underline-offset-4 hover:text-red-800"
+                >
+                  View order status →
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
 
-            <div className="divide-y divide-aquatic-800 max-h-60 overflow-y-auto pr-1">
-              {items.map((item) => (
-                <div key={item.id} className="py-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2.5">
-                    { }
-                    <img
-                      src={getProductImageSrc(item.image)}
-                      alt={item.name}
-                      className={`w-10 h-10 ${getProductImageFit(item.image)} rounded bg-aquatic-950 p-0.5`}
-                    />
-                    <div>
-                      <div className="font-bold text-white">{item.name}</div>
-                      <div className="text-slate-400">
-                        {item.weight} &bull; Qty: {item.quantity}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-bold text-aqua-neon">
-                    {formatCurrency(item.price * item.quantity)}
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Left: details + payment */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Shipping form */}
+            <section className="rounded-[32px] border border-night-900/[0.07] bg-white p-6 shadow-[0_36px_70px_-52px_rgba(8,35,38,0.55)] sm:p-8">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass-400/30 bg-brass-100 text-brass-700">
+                    <Truck className="h-5 w-5" />
                   </span>
+                  <div>
+                    <h2 className="font-display text-2xl font-semibold leading-none text-night-900">
+                      Delivery Address
+                    </h2>
+                    <p className="mt-1.5 text-xs text-night-900/55">
+                      Where should we send your Channa Pellet pouch?
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
-
-            <div className="border-t border-aquatic-800 pt-4 space-y-2 text-xs">
-              <div className="flex justify-between text-slate-300">
-                <span>Subtotal</span>
-                <span className="font-bold text-white">{formatCurrency(subtotal)}</span>
-              </div>
-              <div className="flex justify-between text-slate-300">
-                <span>Shipping</span>
-                <span className="font-bold text-white">
-                  {shipping === 0 ? (
-                    <span className="text-emerald-500">FREE</span>
-                  ) : (
-                    formatCurrency(shipping)
-                  )}
+                <span className="hidden rounded-full border border-night-900/10 bg-ivory-50 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-night-900/50 sm:inline-block">
+                  Step 01
                 </span>
               </div>
-              <div className="border-t border-aquatic-800 pt-3 flex justify-between text-base font-black text-white">
-                <span>Total {paymentMethod === "cod" ? "Due" : "Payable"}</span>
-                <span className="text-lg text-aqua-neon">{formatCurrency(total)}</span>
-              </div>
-              <p className="text-[11px] text-slate-500 pt-1">
-                Final prices, shipping and stock are verified by our server when you place the order.
-              </p>
-            </div>
 
-            <button
-              type="submit"
-              disabled={submitting || configLoading}
-              className="w-full btn-gold py-4 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-gold-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{buttonLabel}</span>
-                </>
-              ) : (
-                <>
-                  <span>{buttonLabel}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
+              {!authLoading && !user && (
+                <p className="mt-5 rounded-2xl border border-dashed border-brass-500/40 bg-brass-50/60 px-4 py-3 text-xs leading-relaxed text-night-900/70">
+                  Checking out as a guest.{" "}
+                  <Link href="/login" className="font-bold text-brass-700 underline decoration-brass-400/60 underline-offset-4">
+                    Sign in
+                  </Link>{" "}
+                  to track this order in your account and review delivered products.
+                </p>
               )}
-            </button>
 
-            {paymentMethod === "online" && onlineAvailable && (
-              <p className="text-[11px] text-slate-500 text-center">
-                Do not close this page while the payment window is open. If you close the
-                payment window without paying, your order is released automatically.
-              </p>
-            )}
+              <div className="mt-6 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="checkout-name" className={labelClasses}>
+                    Full Name *
+                  </label>
+                  <input
+                    id="checkout-name"
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    autoComplete="name"
+                    placeholder="e.g. Rahul Sharma"
+                    className={inputClasses}
+                  />
+                </div>
 
-            {paymentMethod === "whatsapp" && whatsappAvailable && (
-              <p className="text-[11px] text-slate-500 text-center">
-                On the next step you&apos;ll get a UPI QR code / UPI ID and a WhatsApp button to send
-                your order and payment screenshot.
+                <div>
+                  <label htmlFor="checkout-email" className={labelClasses}>
+                    Email Address *
+                  </label>
+                  <input
+                    id="checkout-email"
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    autoComplete="email"
+                    placeholder="e.g. rahul@example.com"
+                    className={inputClasses}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="checkout-phone" className={labelClasses}>
+                    Phone Number *
+                  </label>
+                  <input
+                    id="checkout-phone"
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    required
+                    autoComplete="tel"
+                    placeholder="e.g. +91 98765 43210"
+                    className={inputClasses}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="checkout-address" className={labelClasses}>
+                    Street Address *
+                  </label>
+                  <input
+                    id="checkout-address"
+                    type="text"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    required
+                    autoComplete="street-address"
+                    placeholder="House/Flat No., Apartment, Street"
+                    className={inputClasses}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-city" className={labelClasses}>
+                    City *
+                  </label>
+                  <input
+                    id="checkout-city"
+                    type="text"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleChange}
+                    required
+                    autoComplete="address-level2"
+                    placeholder="City"
+                    className={inputClasses}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-state" className={labelClasses}>
+                    State *
+                  </label>
+                  <input
+                    id="checkout-state"
+                    type="text"
+                    name="state"
+                    value={formData.state}
+                    onChange={handleChange}
+                    required
+                    autoComplete="address-level1"
+                    placeholder="State"
+                    className={inputClasses}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-pincode" className={labelClasses}>
+                    Pincode *
+                  </label>
+                  <input
+                    id="checkout-pincode"
+                    type="text"
+                    name="pincode"
+                    value={formData.pincode}
+                    onChange={handleChange}
+                    required
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    pattern="\d{6}"
+                    title="Enter a 6-digit PIN code"
+                    placeholder="6-digit PIN"
+                    className={inputClasses}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-notes" className={labelClasses}>
+                    Order Notes (Optional)
+                  </label>
+                  <input
+                    id="checkout-notes"
+                    type="text"
+                    name="notes"
+                    value={formData.notes}
+                    onChange={handleChange}
+                    placeholder="Special instructions"
+                    className={inputClasses}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Payment method */}
+            <section className="rounded-[32px] border border-night-900/[0.07] bg-white p-6 shadow-[0_36px_70px_-52px_rgba(8,35,38,0.55)] sm:p-8">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-lagoon-500/25 bg-lagoon-400/10 text-night-700">
+                    <CreditCard className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-2xl font-semibold leading-none text-night-900">
+                      Payment Method
+                    </h2>
+                    <p className="mt-1.5 text-xs text-night-900/55">
+                      All transactions are encrypted and secure.
+                    </p>
+                  </div>
+                </div>
+                <span className="hidden rounded-full border border-night-900/10 bg-ivory-50 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-night-900/50 sm:inline-block">
+                  Step 02
+                </span>
+              </div>
+
+              <div className="mt-6 space-y-3.5">
+                {/* Online — Razorpay */}
+                <label
+                  className={`${payOptionBase} ${
+                    onlineAvailable ? payOptionIdle : payOptionDisabled
+                  } ${paymentMethod === "online" && onlineAvailable ? payOptionSelected : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="online"
+                    checked={paymentMethod === "online"}
+                    disabled={!onlineAvailable || submitting || configLoading}
+                    onChange={() => {
+                      methodTouchedRef.current = true;
+                      setPaymentMethod("online");
+                      setError("");
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                      paymentMethod === "online" && onlineAvailable
+                        ? "border-brass-500 bg-brass-500"
+                        : "border-night-900/25 bg-white"
+                    }`}
+                  >
+                    {paymentMethod === "online" && onlineAvailable && <span className="h-2 w-2 rounded-full bg-white" />}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Landmark className="h-4 w-4 text-lagoon-600" />
+                      <span className="text-sm font-bold text-night-900">
+                        Pay Online — UPI, Cards, NetBanking &amp; Wallets
+                      </span>
+                      {onlineAvailable ? (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
+                          Recommended
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-800">
+                          {configLoading ? "Checking..." : "Not Configured"}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs leading-relaxed text-night-900/60">
+                      {onlineAvailable
+                        ? "Secure payment via Razorpay. Your order is confirmed instantly once payment succeeds."
+                        : "Online payments are not enabled for this store yet. Please choose another payment method."}
+                    </p>
+                    {onlineAvailable && paymentMethod === "online" && (
+                      <p className="flex items-center gap-1.5 pt-1 text-[11px] text-night-900/50">
+                        <Lock className="h-3 w-3 text-brass-600" /> Payments are processed securely by Razorpay. We never see or
+                        store your card details.
+                      </p>
+                    )}
+                  </div>
+                </label>
+
+                {/* WhatsApp Pay */}
+                <label
+                  className={`${payOptionBase} ${
+                    whatsappAvailable ? payOptionIdle : payOptionDisabled
+                  } ${paymentMethod === "whatsapp" && whatsappAvailable ? payOptionSelected : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="whatsapp"
+                    checked={paymentMethod === "whatsapp"}
+                    disabled={!whatsappAvailable || submitting || configLoading}
+                    onChange={() => {
+                      methodTouchedRef.current = true;
+                      setPaymentMethod("whatsapp");
+                      setError("");
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                      paymentMethod === "whatsapp" && whatsappAvailable
+                        ? "border-brass-500 bg-brass-500"
+                        : "border-night-900/25 bg-white"
+                    }`}
+                  >
+                    {paymentMethod === "whatsapp" && whatsappAvailable && <span className="h-2 w-2 rounded-full bg-white" />}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <MessageCircle className="h-4 w-4 text-[#1faa53]" />
+                      <span className="text-sm font-bold text-night-900">
+                        WhatsApp Pay — UPI (GPay, PhonePe, Paytm)
+                      </span>
+                      {whatsappAvailable ? (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
+                          Pay via UPI
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-800">
+                          {configLoading ? "Checking..." : "Not Configured"}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs leading-relaxed text-night-900/60">
+                      {whatsappAvailable
+                        ? "Pay to our UPI ID from any UPI app, send the payment screenshot on WhatsApp, and we confirm your order as soon as payment is received."
+                        : "WhatsApp Pay is not enabled for this store yet. Please choose another payment method."}
+                    </p>
+                    {whatsappAvailable && paymentMethod === "whatsapp" && (
+                      <p className="flex items-center gap-1.5 pt-1 text-[11px] text-night-900/50">
+                        <Lock className="h-3 w-3 text-brass-600" /> On the next step you&apos;ll get the UPI ID, QR code and
+                        WhatsApp buttons. Your order is reserved while you pay.
+                      </p>
+                    )}
+                  </div>
+                </label>
+
+                {/* COD */}
+                <label
+                  className={`${payOptionBase} ${payOptionIdle} ${
+                    paymentMethod === "cod" ? payOptionSelected : ""
+                  } ${submitting ? "cursor-not-allowed opacity-70" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="cod"
+                    checked={paymentMethod === "cod"}
+                    disabled={submitting}
+                    onChange={() => {
+                      methodTouchedRef.current = true;
+                      setPaymentMethod("cod");
+                      setError("");
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                      paymentMethod === "cod" ? "border-brass-500 bg-brass-500" : "border-night-900/25 bg-white"
+                    }`}
+                  >
+                    {paymentMethod === "cod" && <span className="h-2 w-2 rounded-full bg-white" />}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Wallet className="h-4 w-4 text-brass-600" />
+                      <span className="text-sm font-bold text-night-900">Cash on Delivery (COD)</span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-night-900/60">
+                      Pay by cash or UPI when your order is delivered.
+                    </p>
+                  </div>
+                </label>
+              </div>
+
+              <p className="mt-5 flex items-center gap-2 text-[11px] text-night-900/50">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                Your order details are sent over a secure connection and verified on our server before
+                confirmation.
               </p>
-            )}
+            </section>
           </div>
-        </div>
-      </form>
+
+          {/* Right: order summary */}
+          <div className="lg:col-span-5">
+            <div className="theme-night relative overflow-hidden rounded-[32px] border border-white/10 bg-night-900 p-6 text-ivory-50 shadow-[0_44px_80px_-48px_rgba(8,35,38,0.9)] sm:p-7 lg:sticky lg:top-[110px]">
+              <div className="pointer-events-none absolute inset-0 bg-caustics opacity-70" aria-hidden="true" />
+              <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brass-500/25 blur-[90px]" aria-hidden="true" />
+              <div className="pointer-events-none absolute -bottom-20 -left-14 h-56 w-56 rounded-full bg-lagoon-500/20 blur-[100px]" aria-hidden="true" />
+
+              <div className="relative space-y-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <span className="eyebrow eyebrow-dark">
+                      <Sparkles className="h-3 w-3" /> Order summary
+                    </span>
+                    <h2 className="mt-3 font-display text-2xl font-semibold leading-none text-white">
+                      Order Items ({items.length})
+                    </h2>
+                  </div>
+                  <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-bold text-ivory-100/80">
+                    {itemCount} {itemCount === 1 ? "item" : "items"}
+                  </span>
+                </div>
+
+                <div className="max-h-[300px] space-y-2.5 overflow-y-auto pr-1">
+                  {items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.04] p-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-ivory-50 p-1.5">
+                          <img
+                            src={getProductImageSrc(item.image)}
+                            alt={item.name}
+                            className={`h-full w-full ${getProductImageFit(item.image)}`}
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-bold text-white">{item.name}</div>
+                          <div className="mt-0.5 text-[11px] text-ivory-200/60">
+                            {item.weight} &bull; Qty: {item.quantity}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-display text-base font-semibold text-brass-300">
+                        {formatCurrency(item.price * item.quantity)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2.5 border-t border-white/10 pt-5 text-sm">
+                  <div className="flex justify-between text-ivory-200/70">
+                    <span>Subtotal</span>
+                    <span className="font-semibold text-white">{formatCurrency(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-ivory-200/70">
+                    <span>Shipping</span>
+                    <span className="font-semibold text-white">
+                      {shipping === 0 ? (
+                        <span className="text-xs font-bold uppercase tracking-wide text-emerald-300">FREE</span>
+                      ) : (
+                        formatCurrency(shipping)
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between border-t border-white/10 pt-4">
+                    <span className="font-bold text-white">
+                      Total {paymentMethod === "cod" ? "Due" : "Payable"}
+                    </span>
+                    <span className="font-display text-3xl font-semibold text-brass-300">
+                      {formatCurrency(total)}
+                    </span>
+                  </div>
+                  <p className="pt-1 text-[11px] leading-relaxed text-ivory-200/50">
+                    Final prices, shipping and stock are verified by our server when you place the order.
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting || configLoading}
+                  className="btn-gold w-full py-4 text-xs font-extrabold uppercase tracking-wider shadow-[0_18px_36px_-16px_rgba(200,136,34,0.8)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{buttonLabel}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{buttonLabel}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+
+                {paymentMethod === "online" && onlineAvailable && (
+                  <p className="text-center text-[11px] leading-relaxed text-ivory-200/55">
+                    Do not close this page while the payment window is open. If you close the
+                    payment window without paying, your order is released automatically.
+                  </p>
+                )}
+
+                {paymentMethod === "whatsapp" && whatsappAvailable && (
+                  <p className="text-center text-[11px] leading-relaxed text-ivory-200/55">
+                    On the next step you&apos;ll get a UPI QR code / UPI ID and a WhatsApp button to send
+                    your order and payment screenshot.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-[11px] text-ivory-200/55">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" /> Secure payments
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Truck className="h-3.5 w-3.5 text-brass-300" /> Dispatch in 1–2 days
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

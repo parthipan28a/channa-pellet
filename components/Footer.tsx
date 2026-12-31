@@ -2,8 +2,42 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Send, CheckCircle2, Shield, Fish, PackageCheck, Truck } from "lucide-react";
+import {
+  Send,
+  CheckCircle2,
+  Shield,
+  Fish,
+  PackageCheck,
+  Truck,
+  ArrowRight,
+  ArrowUpRight,
+  Loader2,
+  MessageCircle,
+} from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
+
+const VALUE_PROPS = [
+  {
+    icon: PackageCheck,
+    title: "250g Moisture Seal",
+    desc: "Zip-lock airtight freshness",
+  },
+  {
+    icon: Fish,
+    title: "Channa Specific",
+    desc: "Predatory fish formula",
+  },
+  {
+    icon: Truck,
+    title: "Safe Shipping",
+    desc: "Fast pan-India delivery",
+  },
+  {
+    icon: Shield,
+    title: "Quality Guarantee",
+    desc: "Non-clouding tank formula",
+  },
+];
 
 export default function Footer() {
   const [email, setEmail] = useState("");
@@ -37,140 +71,186 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-[#173D2B] border-t border-white/10 text-[#E9DFC5] relative overflow-hidden">
-      {/* Top Value Badges Banner */}
-      <div className="border-b border-white/10 bg-[#1D4B35] py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-gold-400/30 flex items-center justify-center text-gold-400">
-              <PackageCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">250g Moisture Seal</h4>
-              <p className="text-xs text-[#E9DFC5]/75">Zip-lock airtight freshness</p>
-            </div>
-          </div>
+    <footer className="theme-night relative overflow-hidden bg-night-950 text-ivory-100">
+      {/* Decorative glow */}
+      <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-lagoon-500/15 blur-[120px]" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-24 top-40 h-[420px] w-[420px] rounded-full bg-brass-500/15 blur-[130px]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 bg-dots-dark opacity-25 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" aria-hidden="true" />
 
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-gold-400/30 flex items-center justify-center text-gold-400">
-              <Fish className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">Channa Specific</h4>
-              <p className="text-xs text-[#E9DFC5]/75">Predatory fish formula</p>
-            </div>
+      {/* CTA band */}
+      <div className="relative border-b border-white/10">
+        <div className="shell grid grid-cols-1 items-center gap-8 py-14 lg:grid-cols-12 lg:py-16">
+          <div className="lg:col-span-8">
+            <p className="eyebrow eyebrow-dark">
+              <Fish className="h-3.5 w-3.5" /> Ready when your Channa is
+            </p>
+            <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.1] tracking-tight text-ivory-50 sm:text-4xl lg:text-[2.75rem]">
+              Feed the predator. <span className="italic text-gradient-brass">Keep the water clear.</span>
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ivory-200/70">
+              One pouch, 250 grams, 2mm slow-sinking pellets — everything a Channa keeper needs for a
+              cleaner, more energetic tank.
+            </p>
           </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-gold-400/30 flex items-center justify-center text-gold-400">
-              <Truck className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">Safe Shipping</h4>
-              <p className="text-xs text-[#E9DFC5]/75">Fast pan-India delivery</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-emerald-300/30 flex items-center justify-center text-emerald-200">
-              <Shield className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">Quality Guarantee</h4>
-              <p className="text-xs text-[#E9DFC5]/75">Non-clouding tank formula</p>
-            </div>
+          <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:justify-end">
+            <Link href="/shop" className="btn-gold px-6 py-3.5 text-sm">
+              Shop Channa Pellet
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/contact" className="btn-outline px-6 py-3.5 text-sm">
+              <MessageCircle className="h-4 w-4" />
+              Talk to us
+            </Link>
           </div>
         </div>
       </div>
 
+      {/* Value props strip */}
+      <div className="relative border-b border-white/10 bg-white/[0.02]">
+        <div className="shell grid grid-cols-2 gap-x-6 gap-y-6 py-9 md:grid-cols-4">
+          {VALUE_PROPS.map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="group flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brass-400/25 bg-brass-400/10 text-brass-300 transition-all duration-500 group-hover:-translate-y-0.5 group-hover:border-brass-400/60 group-hover:bg-brass-400/20">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-ivory-50">{title}</h4>
+                <p className="text-xs text-ivory-200/60">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Main Footer Links & Newsletter */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
-        
-        {/* Brand Information */}
-        <div className="lg:col-span-2 space-y-4">
+      <div className="shell relative grid grid-cols-1 gap-10 py-14 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+        {/* Brand */}
+        <div className="space-y-5 lg:col-span-4">
           <Link href="/" aria-label="Channa Spectrum home" className="inline-flex">
             <BrandLogo />
           </Link>
-          <p className="text-sm text-[#E9DFC5]/75 leading-relaxed max-w-sm">
-            Premium nutrition formulated specifically for Channa (Snakehead) fish keepers. Engineered for healthy growth, natural predator vitality, and optimal water clarity.
+          <p className="max-w-sm text-sm leading-relaxed text-ivory-200/70">
+            Premium nutrition formulated specifically for Channa (Snakehead) fish keepers. Engineered for
+            healthy growth, natural predator vitality, and optimal water clarity.
           </p>
-          <div className="flex items-center gap-2 text-xs text-[#E9DFC5]">
-            <span>Package Size:</span>
-            <span className="px-2 py-0.5 rounded bg-white/10 text-white font-bold border border-white/15">250g Net Weight</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ivory-100">
+            <span className="text-ivory-200/60">Package Size:</span>
+            <span className="rounded-full border border-brass-400/30 bg-brass-400/10 px-3 py-1 font-bold text-brass-300">
+              250g Net Weight
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-semibold text-ivory-100/80">
+              2mm Pellets
+            </span>
           </div>
         </div>
 
         {/* Quick Links */}
-        <div className="space-y-3">
-          <h4 className="text-sm font-bold uppercase tracking-wider text-white">Explore</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link href="/" className="hover:text-gold-400 transition-colors">Home</Link></li>
-            <li><Link href="/shop" className="hover:text-gold-400 transition-colors">Shop Products</Link></li>
-            <li><Link href="/product/channa-pellet" className="hover:text-gold-400 transition-colors">Channa Pellet 250g</Link></li>
-            <li><Link href="/benefits" className="hover:text-gold-400 transition-colors">Nutrition Benefits</Link></li>
-            <li><Link href="/about" className="hover:text-gold-400 transition-colors">Our Brand Story</Link></li>
+        <div className="space-y-4 lg:col-span-2">
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.24em] text-brass-300/80">Explore</h4>
+          <ul className="space-y-2.5 text-sm text-ivory-100/75">
+            {[
+              { label: "Home", href: "/" },
+              { label: "Shop Products", href: "/shop" },
+              { label: "Channa Pellet 250g", href: "/product/channa-pellet" },
+              { label: "Nutrition Benefits", href: "/benefits" },
+              { label: "Our Brand Story", href: "/about" },
+            ].map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="link-underline inline-block transition-colors hover:text-brass-300">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
         {/* Customer Support */}
-        <div className="space-y-3">
-          <h4 className="text-sm font-bold uppercase tracking-wider text-white">Support &amp; Info</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link href="/faq" className="hover:text-gold-400 transition-colors">Feeding FAQ</Link></li>
-            <li><Link href="/contact" className="hover:text-gold-400 transition-colors">Contact Support</Link></li>
-            <li><Link href="/account/orders" className="hover:text-gold-400 transition-colors">Track Your Order</Link></li>
-            <li><Link href="/shipping" className="hover:text-gold-400 transition-colors">Shipping &amp; Delivery</Link></li>
-            <li><Link href="/login" className="hover:text-gold-400 transition-colors">Account Login</Link></li>
-            <li><Link href="/admin" className="text-gold-400/80 hover:text-gold-400 transition-colors font-medium">Admin Portal</Link></li>
+        <div className="space-y-4 lg:col-span-2">
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.24em] text-brass-300/80">Support &amp; Info</h4>
+          <ul className="space-y-2.5 text-sm text-ivory-100/75">
+            {[
+              { label: "Feeding FAQ", href: "/faq" },
+              { label: "Contact Support", href: "/contact" },
+              { label: "Track Your Order", href: "/account/orders" },
+              { label: "Shipping & Delivery", href: "/shipping" },
+              { label: "Account Login", href: "/login" },
+            ].map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="link-underline inline-block transition-colors hover:text-brass-300">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1 font-semibold text-brass-300/80 transition-colors hover:text-brass-300"
+              >
+                Admin Portal <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </li>
           </ul>
         </div>
 
-        {/* Newsletter Subscription */}
-        <div className="space-y-4">
-          <h4 className="text-sm font-bold uppercase tracking-wider text-white">Join Aquatic Club</h4>
-          <p className="text-xs text-[#E9DFC5]/75">
+        {/* Newsletter */}
+        <div className="space-y-4 lg:col-span-4">
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.24em] text-brass-300/80">Join Aquatic Club</h4>
+          <p className="text-sm leading-relaxed text-ivory-200/70">
             Get fish keeping advice, feeding charts, and exclusive product drops directly in your inbox.
           </p>
-          <form onSubmit={handleNewsletter} className="space-y-2">
+          <form onSubmit={handleNewsletter} className="space-y-2.5">
             <div className="relative">
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email address"
+                aria-label="Email address"
                 required
-                className="w-full bg-white/10 border border-white/20 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-[#E9DFC5]/60 focus:outline-none focus:border-gold-400 transition-colors pr-10"
+                className="w-full rounded-full border border-white/15 bg-white/[0.05] py-3.5 pl-5 pr-14 text-sm text-ivory-50 placeholder:text-ivory-200/45 transition-colors focus:border-brass-400 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={status === "loading"}
-                className="absolute right-1 top-1 bottom-1 px-3 bg-gold-400 text-black rounded-lg flex items-center justify-center hover:bg-amber-300 transition-colors"
+                aria-label="Subscribe to newsletter"
+                className="absolute bottom-1.5 right-1.5 top-1.5 flex w-11 items-center justify-center rounded-full bg-gradient-to-br from-brass-300 to-brass-500 text-night-950 transition-all hover:from-brass-200 hover:to-brass-400 active:scale-95 disabled:opacity-60"
               >
-                <Send className="w-3.5 h-3.5" />
+                {status === "loading" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
               </button>
             </div>
             {status === "success" && (
-              <p className="text-[11px] text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> {message}
+              <p className="flex items-start gap-1.5 text-xs text-emerald-300">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {message}
               </p>
             )}
-            {status === "error" && (
-              <p className="text-[11px] text-red-400">{message}</p>
-            )}
+            {status === "error" && <p className="text-xs text-red-300">{message}</p>}
+            <p className="text-[11px] text-ivory-200/45">
+              No spam. Unsubscribe anytime. We only email when it is worth your fish&apos;s time.
+            </p>
           </form>
         </div>
       </div>
 
       {/* Bottom Legal / Copyright Bar */}
-      <div className="border-t border-white/10 bg-[#123222] py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E9DFC5]/65">
+      <div className="relative border-t border-white/10 bg-night-950/80">
+        <div className="shell flex flex-col items-center justify-between gap-4 py-6 text-xs text-ivory-200/55 sm:flex-row">
           <div>
             &copy; {new Date().getFullYear()} CHANNA PELLET. All rights reserved. Premium Fish Nutrition.
           </div>
           <div className="flex items-center gap-6">
-            <Link href="/privacy" className="hover:text-slate-300">Privacy Policy</Link>
-            <Link href="/terms" className="hover:text-slate-300">Terms of Service</Link>
-            <Link href="/shipping" className="hover:text-slate-300">Shipping Policy</Link>
+            <Link href="/privacy" className="transition-colors hover:text-brass-300">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-brass-300">
+              Terms of Service
+            </Link>
+            <Link href="/shipping" className="transition-colors hover:text-brass-300">
+              Shipping Policy
+            </Link>
           </div>
         </div>
       </div>

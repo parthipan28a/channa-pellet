@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Star, ShoppingBag, ShieldCheck, Check } from "lucide-react";
+import { Star, ShoppingBag, ShieldCheck, Check, ArrowUpRight } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
 import { getProductImageFit, getProductImageSrc } from "@/lib/product-images";
 
@@ -35,6 +35,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const reviewCount = Number(product.reviewCount || 0);
   const rating = Number(product.rating || 0);
   const mrp = Number(product.originalPrice || product.mrp || 0);
+  const discount = mrp > product.price ? Math.round(((mrp - product.price) / mrp) * 100) : 0;
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -46,93 +47,111 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div className="group relative rounded-2xl bg-white border border-[#D8CFB9] hover:border-gold-400/70 transition-all duration-300 shadow-lg shadow-[#493B2D]/10 hover:shadow-gold-400/15 hover:-translate-y-1 flex flex-col overflow-hidden">
+    <article className="group relative flex flex-col overflow-hidden rounded-[28px] border border-night-900/[0.07] bg-white shadow-[0_26px_55px_-38px_rgba(8,35,38,0.55)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-brass-400/60 hover:shadow-[0_40px_70px_-36px_rgba(177,118,29,0.5)]">
       {/* Top badges */}
-      <div className="absolute top-3.5 left-3.5 right-3.5 z-10 flex items-center justify-between">
-        <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#E9DFC5] text-[#493B2D] border border-gold-500/30 shadow-sm">
+      <div className="pointer-events-none absolute inset-x-4 top-4 z-20 flex items-start justify-between">
+        <span className="rounded-full border border-night-900/10 bg-white/90 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-night-800 shadow-sm backdrop-blur">
           {product.weight || "250g"} Pouch
         </span>
         <span
-          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1 ${
+          className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-bold shadow-sm backdrop-blur ${
             inStock
-              ? "text-[#173D2B] bg-[#EAF1E9] border-[#173D2B]/20"
-              : "text-red-700 bg-red-50 border-red-200"
+              ? "border border-emerald-600/15 bg-emerald-50/95 text-emerald-800"
+              : "border border-red-200 bg-red-50/95 text-red-700"
           }`}
         >
-          <ShieldCheck className="w-3 h-3" />
+          <ShieldCheck className="h-3 w-3" />
           {inStock ? "In Stock" : "Out of Stock"}
         </span>
       </div>
 
-      {/* Product Image Area */}
-      <Link href={`/product/${slug}`} className="relative block pt-10 pb-4 px-6 bg-[#F5F0E4]">
-        <div className="relative w-full aspect-[4/5] max-h-64 mx-auto flex items-center justify-center transition-transform duration-500 group-hover:scale-105">
-          { }
+      {/* Product Image Stage */}
+      <Link
+        href={`/product/${slug}`}
+        className="relative block overflow-hidden bg-gradient-to-b from-ivory-100 via-ivory-50 to-white px-7 pb-8 pt-16"
+        aria-label={`View ${product.name}`}
+      >
+        {/* Dotted grid backdrop */}
+        <span className="pointer-events-none absolute inset-0 bg-dots-light opacity-50 [mask-image:radial-gradient(ellipse_65%_60%_at_50%_50%,black,transparent)]" />
+        {/* Hover aura */}
+        <span className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brass-300/0 blur-3xl transition-all duration-700 group-hover:bg-brass-300/45" />
+        {/* Pedestal ring */}
+        <span className="pointer-events-none absolute bottom-6 left-1/2 h-10 w-40 -translate-x-1/2 rounded-[100%] bg-night-900/15 blur-xl transition-all duration-700 group-hover:w-44 group-hover:bg-night-900/20" />
+
+        <div className="relative mx-auto flex aspect-[4/5] max-h-[270px] w-full items-center justify-center">
           <img
             src={getProductImageSrc(product.image)}
             alt={product.name}
             loading="lazy"
             decoding="async"
-            className={`w-full h-full ${getProductImageFit(product.image)} filter drop-shadow-[0_12px_24px_rgba(73,59,45,0.18)]`}
+            className={`h-full w-full ${getProductImageFit(product.image)} drop-shadow-[0_22px_28px_rgba(8,35,38,0.28)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.06] group-hover:-rotate-1`}
           />
         </div>
+
+        <span className="absolute bottom-5 right-5 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full border border-night-900/10 bg-white/90 text-night-800 opacity-0 shadow-md backdrop-blur transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+          <ArrowUpRight className="h-4 w-4" />
+        </span>
       </Link>
 
-      {/* Content Area */}
-      <div className="p-5 flex-1 flex flex-col justify-between border-t border-[#E9DFC5] bg-white">
+      {/* Content */}
+      <div className="flex flex-1 flex-col justify-between gap-5 border-t border-night-900/[0.06] p-6 pt-5">
         <div>
-          {/* Star Rating — only real, approved reviews */}
-          <div className="flex items-center gap-1.5 mb-2">
-            <div className="flex text-gold-400" aria-hidden="true">
+          {/* Rating */}
+          <div className="mb-2.5 flex items-center gap-1.5">
+            <div className="flex text-brass-400" aria-hidden="true">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star
                   key={n}
-                  className={`w-3.5 h-3.5 ${
+                  className={`h-3.5 w-3.5 ${
                     reviewCount > 0 && n <= Math.round(rating)
-                      ? "fill-gold-400 text-gold-400"
-                      : "text-[#D8CFB9]"
+                      ? "fill-brass-400 text-brass-400"
+                      : "text-ivory-300"
                   }`}
                 />
               ))}
             </div>
             {reviewCount > 0 ? (
               <>
-                <span className="text-xs font-bold text-white">{rating.toFixed(1)}</span>
-                <span className="text-xs text-slate-400">({reviewCount})</span>
+                <span className="text-xs font-bold text-night-900">{rating.toFixed(1)}</span>
+                <span className="text-xs text-night-900/50">({reviewCount})</span>
               </>
             ) : (
-              <span className="text-xs text-slate-400">No reviews yet</span>
+              <span className="text-xs text-night-900/50">No reviews yet</span>
             )}
           </div>
 
-          {/* Product Name */}
-          <Link href={`/product/${slug}`}>
+          {/* Name */}
+          <Link href={`/product/${slug}`} className="block">
             {product.brand && (
-              <span className="block text-[10px] font-bold uppercase tracking-widest text-gold-400 mb-1">
+              <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.22em] text-brass-600">
                 {product.brand}
               </span>
             )}
-            <h3 className="text-lg font-black text-[#173D2B] group-hover:text-[#A77C22] transition-colors tracking-wide">
+            <h3 className="font-display text-[22px] font-semibold leading-tight tracking-tight text-night-900 transition-colors duration-300 group-hover:text-brass-700">
               {product.name}
             </h3>
           </Link>
-          <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+          <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-night-900/60">
             {product.tagline || "Premium nutrition formulated for Channa fish, designed for daily feeding."}
           </p>
         </div>
 
         {/* Price & Action */}
-        <div className="mt-5 pt-4 border-t border-aquatic-800/80 flex items-center justify-between gap-3">
+        <div className="flex items-end justify-between gap-3 border-t border-night-900/[0.07] pt-4">
           <div>
-            <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Selling price</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-xl font-black text-white">₹{product.price}</span>
-              {mrp > product.price && (
-                <span className="text-xs text-slate-400 line-through">₹{mrp}</span>
+              <span className="font-display text-2xl font-semibold text-night-900">₹{product.price}</span>
+              {discount > 0 && (
+                <>
+                  <span className="text-xs text-night-900/45 line-through">₹{mrp}</span>
+                  <span className="rounded-full bg-emerald-600/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    {discount}% off
+                  </span>
+                </>
               )}
             </div>
-            <span className="text-[10px] text-[#493B2D] font-semibold block">
-              Net {product.weight || "250g"} Pack
+            <span className="mt-0.5 block text-[11px] font-medium text-night-900/50">
+              Net {product.weight || "250g"} Pack · Incl. of taxes
             </span>
           </div>
 
@@ -140,26 +159,27 @@ export default function ProductCard({ product }: ProductCardProps) {
             type="button"
             onClick={handleQuickAdd}
             disabled={!inStock}
-            className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
+            aria-label={inStock ? `Add ${product.name} to cart` : "Out of stock"}
+            className={`group/btn relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-full px-4 py-3 text-xs font-bold uppercase tracking-wider shadow-[0_14px_26px_-14px_rgba(200,136,34,0.9)] transition-all duration-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
               added
-                ? "bg-emerald-500 text-black shadow-emerald-500/30"
-                : "bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-amber-400 text-black shadow-gold-500/30"
+                ? "bg-emerald-600 text-white shadow-emerald-600/30"
+                : "bg-gradient-to-br from-brass-300 via-brass-400 to-brass-500 text-night-950 hover:shadow-[0_18px_30px_-12px_rgba(200,136,34,0.95)]"
             }`}
           >
             {added ? (
               <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Added!</span>
+                <Check className="h-3.5 w-3.5" />
+                <span>Added</span>
               </>
             ) : (
               <>
-                <ShoppingBag className="w-3.5 h-3.5" />
+                <ShoppingBag className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:-rotate-6" />
                 <span>{inStock ? "Add" : "Sold Out"}</span>
               </>
             )}
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

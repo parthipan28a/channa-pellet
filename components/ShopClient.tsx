@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import ProductCard from "@/components/ProductCard";
-import { Search, SlidersHorizontal, ArrowUpDown, X } from "lucide-react";
+import Reveal from "@/components/Reveal";
+import { Search, SlidersHorizontal, ArrowUpDown, X, SearchX } from "lucide-react";
 
 export default function ShopClient({ products }: { products: any[] }) {
   const [search, setSearch] = useState("");
@@ -45,69 +46,89 @@ export default function ShopClient({ products }: { products: any[] }) {
   return (
     <div className="space-y-8">
       {/* Search, Category Filter & Sort Controls */}
-      <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between bg-aquatic-850/70 border border-aquatic-700/70 p-4 rounded-2xl">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Channa food, weight, species..."
-            className="w-full bg-white border border-aquatic-700 rounded-xl pl-10 pr-9 py-2.5 text-xs text-[#493B2D] placeholder-slate-500 focus:outline-none focus:border-aqua-neon"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Category & Sort */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 bg-white border border-aquatic-700 rounded-xl px-3 py-2 text-xs text-[#493B2D]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-aqua-neon" />
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              aria-label="Filter by category"
-              className="bg-transparent text-white font-semibold focus:outline-none"
-            >
-              {categories.map((c) => (
-                <option key={c} value={c} className="bg-white">
-                  Category: {c}
-                </option>
-              ))}
-            </select>
+      <div className="sticky top-[108px] z-20 rounded-[26px] border border-night-900/[0.07] bg-white/85 p-3.5 shadow-[0_24px_50px_-36px_rgba(8,35,38,0.5)] backdrop-blur-xl sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Search */}
+          <div className="relative flex-1 lg:max-w-md">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-night-900/40" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search Channa food, weight, species..."
+              aria-label="Search products"
+              className="w-full rounded-full border border-night-900/10 bg-ivory-50 py-3 pl-11 pr-10 text-sm text-night-900 placeholder:text-night-900/40 transition-all focus:border-brass-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brass-400/15"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-night-900/45 transition-colors hover:bg-night-900/5 hover:text-night-900"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 bg-white border border-aquatic-700 rounded-xl px-3 py-2 text-xs text-[#493B2D]">
-            <ArrowUpDown className="w-3.5 h-3.5 text-gold-400" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort products"
-              className="bg-transparent text-white font-semibold focus:outline-none"
-            >
-              <option value="featured" className="bg-white">Sort: Featured</option>
-              <option value="price-asc" className="bg-white">Price: Low to High</option>
-              <option value="price-desc" className="bg-white">Price: High to Low</option>
-              <option value="name-asc" className="bg-white">Name: A to Z</option>
-            </select>
+          {/* Category & Sort */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-1 items-center gap-2 rounded-full border border-night-900/10 bg-white px-4 py-2.5 text-sm text-night-900 sm:flex-none">
+              <SlidersHorizontal className="h-4 w-4 shrink-0 text-brass-600" />
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                aria-label="Filter by category"
+                className="w-full cursor-pointer appearance-none bg-transparent pr-1 text-sm font-semibold text-night-900 focus:outline-none"
+              >
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    Category: {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-1 items-center gap-2 rounded-full border border-night-900/10 bg-white px-4 py-2.5 text-sm text-night-900 sm:flex-none">
+              <ArrowUpDown className="h-4 w-4 shrink-0 text-brass-600" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort products"
+                className="w-full cursor-pointer appearance-none bg-transparent pr-1 text-sm font-semibold text-night-900 focus:outline-none"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="name-asc">Name: A to Z</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
 
+      {/* Result count */}
+      <div className="flex items-center justify-between gap-4 px-1">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-night-900/50">
+          Showing <span className="text-night-900">{filteredProducts.length}</span> of{" "}
+          <span className="text-night-900">{products.length}</span>{" "}
+          {products.length === 1 ? "product" : "products"}
+        </p>
+        {search && (
+          <p className="hidden text-xs text-night-900/50 sm:block">
+            Results for &ldquo;<span className="font-semibold text-night-900">{search}</span>&rdquo;
+          </p>
+        )}
+      </div>
+
       {/* Product Grid or Empty State */}
       {filteredProducts.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-aquatic-850/60 border border-aquatic-700/60 space-y-3">
-          <p className="text-base font-bold text-white">No matching products found</p>
-          <p className="text-xs text-slate-400">
+        <div className="rounded-[32px] border border-night-900/[0.07] bg-white px-6 py-16 text-center shadow-[0_30px_60px_-46px_rgba(8,35,38,0.5)]">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-brass-400/30 bg-brass-100 text-brass-700">
+            <SearchX className="h-7 w-7" />
+          </div>
+          <p className="mt-5 font-display text-2xl font-semibold text-night-900">No matching products found</p>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-night-900/60">
             Try clearing your search or selecting a different category.
           </p>
           <button
@@ -117,15 +138,17 @@ export default function ShopClient({ products }: { products: any[] }) {
               setCategory("All");
               setSortBy("featured");
             }}
-            className="btn-outline py-2 px-5 text-xs"
+            className="btn-primary mt-6 px-6 py-3 text-sm"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredProducts.map((product: any) => (
-            <ProductCard key={product._id || product.slug} product={product} />
+        <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+          {filteredProducts.map((product: any, index: number) => (
+            <Reveal key={product._id || product.slug} delay={(index % 3) * 90} className="h-full">
+              <ProductCard product={product} />
+            </Reveal>
           ))}
         </div>
       )}

@@ -2,30 +2,42 @@ import React from "react";
 
 export default function ShopLoading() {
   return (
-    <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 animate-pulse">
-      {/* Header Skeleton */}
-      <div className="border-b border-aquatic-800 pb-8 mb-10 space-y-3">
-        <div className="h-6 w-44 bg-aquatic-800 rounded-full" />
-        <div className="h-10 w-64 bg-aquatic-800/80 rounded-xl" />
-        <div className="h-4 w-96 bg-aquatic-800/50 rounded" />
+    <div>
+      {/* Dark header skeleton */}
+      <div className="theme-night relative overflow-hidden bg-night-950 pb-24 pt-10">
+        <div className="pointer-events-none absolute inset-0 bg-caustics opacity-70" aria-hidden="true" />
+        <div className="shell relative">
+          <div className="shimmer h-7 w-24 rounded-full bg-white/[0.08]" />
+          <div className="shimmer mt-10 h-12 w-72 rounded-2xl bg-white/[0.08] sm:h-14 sm:w-96" />
+          <div className="shimmer mt-4 h-4 w-full max-w-xl rounded-full bg-white/[0.06]" />
+          <div className="shimmer mt-2.5 h-4 w-2/3 max-w-md rounded-full bg-white/[0.06]" />
+        </div>
       </div>
 
-      {/* Grid Skeletons */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="rounded-2xl bg-aquatic-850/60 border border-aquatic-700/50 p-6 space-y-4"
-          >
-            <div className="aspect-[4/5] bg-aquatic-900 rounded-xl" />
-            <div className="h-5 w-3/4 bg-aquatic-800 rounded" />
-            <div className="h-4 w-1/2 bg-aquatic-800/60 rounded" />
-            <div className="pt-4 flex justify-between items-center">
-              <div className="h-6 w-20 bg-aquatic-800 rounded" />
-              <div className="h-9 w-24 bg-aquatic-800 rounded-xl" />
+      <div className="shell animate-pulse py-12 sm:py-16">
+        {/* Toolbar skeleton */}
+        <div className="h-[74px] rounded-[26px] border border-night-900/[0.06] bg-white/80" />
+
+        {/* Grid skeletons */}
+        <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="overflow-hidden rounded-[28px] border border-night-900/[0.06] bg-white p-4"
+            >
+              <div className="shimmer aspect-[4/5] rounded-[22px] bg-ivory-200/70" />
+              <div className="mt-5 space-y-3 px-1">
+                <div className="shimmer h-3 w-24 rounded-full bg-ivory-200/80" />
+                <div className="shimmer h-6 w-3/4 rounded-lg bg-ivory-200/80" />
+                <div className="shimmer h-4 w-1/2 rounded-full bg-ivory-200/60" />
+                <div className="flex items-center justify-between pt-3">
+                  <div className="shimmer h-7 w-20 rounded-lg bg-ivory-200/80" />
+                  <div className="shimmer h-10 w-28 rounded-full bg-ivory-200/80" />
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );
