@@ -34,18 +34,37 @@ describe("WhatsApp Pay helpers", () => {
     expect(isValidUpiId("")).toBe(false);
   });
 
-  it("requires both a number and a UPI ID to enable WhatsApp Pay", () => {
+  it("requires a WhatsApp number to enable WhatsApp Pay", () => {
     vi.stubEnv("WHATSAPP_PAY_NUMBER", "");
     vi.stubEnv("WHATSAPP_PAY_UPI_ID", "");
     expect(getWhatsappPayConfig()).toBeNull();
 
-    vi.stubEnv("WHATSAPP_PAY_NUMBER", "9876543210");
-    expect(getWhatsappPayConfig()).toBeNull();
-
-    vi.stubEnv("WHATSAPP_PAY_NUMBER", "");
     vi.stubEnv("WHATSAPP_PAY_UPI_ID", "channapellet@ybl");
     expect(getWhatsappPayConfig()).toBeNull();
+  });
 
+  it("enables chat-only mode when no UPI ID is configured", () => {
+    vi.stubEnv("WHATSAPP_PAY_NUMBER", "+91 98765 43210");
+    vi.stubEnv("WHATSAPP_PAY_UPI_ID", "");
+    vi.stubEnv("WHATSAPP_PAY_PAYEE_NAME", "Channa Store");
+    expect(getWhatsappPayConfig()).toEqual({
+      number: "919876543210",
+      upiId: null,
+      payeeName: "Channa Store",
+    });
+  });
+
+  it("ignores a malformed UPI ID and falls back to chat-only mode", () => {
+    vi.stubEnv("WHATSAPP_PAY_NUMBER", "9876543210");
+    vi.stubEnv("WHATSAPP_PAY_UPI_ID", "not-a-upi-id");
+    expect(getWhatsappPayConfig()).toEqual({
+      number: "919876543210",
+      upiId: null,
+      payeeName: "CHANNA PELLET",
+    });
+  });
+
+  it("includes a valid UPI ID when configured", () => {
     vi.stubEnv("WHATSAPP_PAY_NUMBER", "+91 98765 43210");
     vi.stubEnv("WHATSAPP_PAY_UPI_ID", "channapellet@ybl");
     vi.stubEnv("WHATSAPP_PAY_PAYEE_NAME", "Channa Store");
@@ -102,5 +121,20 @@ describe("WhatsApp Pay helpers", () => {
     const decodedPaid = decodeURIComponent(paidUrl.split("?text=")[1]);
     expect(decodedPaid).toContain("I have paid ₹598 for order CP-ABC123-4567 via UPI");
     expect(decodedPaid).toContain("payment screenshot");
+  });
+
+  it("asks for the UPI ID in chat when no UPI ID is configured", () => {
+    const message = buildOrderWhatsappMessage({
+      orderNumber: "CP-ABC123-4567",
+      customerName: "Rahul Sharma",
+      items: [{ name: "Channa Pellet", quantity: 1 }],
+      total: 359,
+      upiId: null,
+    });
+    expect(message).toContain("CP-ABC123-4567");
+    expect(message).toContain("₹359");
+    expect(message).toContain("Please share the UPI ID / QR code");
+    expect(message).not.toContain("null");
+    expect(message).not.toContain("via UPI to");
   });
 });

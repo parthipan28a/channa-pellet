@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
  * Start a WhatsApp Pay (UPI) order:
  *  1. Price the cart and reserve stock by creating a Pending order.
  *  2. Return a one-time checkout token so the customer can open the payment
- *     page, where the UPI ID / QR code / WhatsApp buttons are shown.
+ *     page, where the WhatsApp buttons (and UPI ID / QR code when configured)
+ *     are shown.
  *
  * Payment is confirmed manually by the store owner (after verifying the UPI
  * credit), which marks the payment completed and the order Confirmed.

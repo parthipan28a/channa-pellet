@@ -173,6 +173,7 @@ export default function CheckoutPage() {
 
   const onlineAvailable = Boolean(paymentConfig?.enabled);
   const whatsappAvailable = Boolean(paymentConfig?.whatsapp?.enabled);
+  const whatsappHasUpi = Boolean(paymentConfig?.whatsapp?.upiId);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -472,7 +473,9 @@ export default function CheckoutPage() {
           : paymentMethod === "online"
             ? `Pay ${formatCurrency(total)} Securely`
             : paymentMethod === "whatsapp"
-              ? `Place Order & Pay ${formatCurrency(total)} via UPI`
+              ? whatsappHasUpi
+                ? `Place Order & Pay ${formatCurrency(total)} via UPI`
+                : "Place Order & Pay via WhatsApp"
               : "Place Order (Cash on Delivery)";
 
   const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
@@ -862,13 +865,17 @@ export default function CheckoutPage() {
                     </div>
                     <p className="text-xs leading-relaxed text-night-900/60">
                       {whatsappAvailable
-                        ? "Pay to our UPI ID from any UPI app, send the payment screenshot on WhatsApp, and we confirm your order as soon as payment is received."
+                        ? whatsappHasUpi
+                          ? "Pay to our UPI ID from any UPI app, send the payment screenshot on WhatsApp, and we confirm your order as soon as payment is received."
+                          : "Place your order and open WhatsApp — we'll share our UPI ID / QR code in chat. Pay from any UPI app, send the payment screenshot, and we confirm your order once payment is received."
                         : "WhatsApp Pay is not enabled for this store yet. Please choose another payment method."}
                     </p>
                     {whatsappAvailable && paymentMethod === "whatsapp" && (
                       <p className="flex items-center gap-1.5 pt-1 text-[11px] text-night-900/50">
-                        <Lock className="h-3 w-3 text-brass-600" /> On the next step you&apos;ll get the UPI ID, QR code and
-                        WhatsApp buttons. Your order is reserved while you pay.
+                        <Lock className="h-3 w-3 text-brass-600" />{" "}
+                        {whatsappHasUpi
+                          ? "On the next step you'll get the UPI ID, QR code and WhatsApp buttons. Your order is reserved while you pay."
+                          : "On the next step you'll get a WhatsApp button with your order details — we'll share the UPI ID and QR code there. Your order is reserved while you pay."}
                       </p>
                     )}
                   </div>
@@ -1026,8 +1033,9 @@ export default function CheckoutPage() {
 
                 {paymentMethod === "whatsapp" && whatsappAvailable && (
                   <p className="text-center text-[11px] leading-relaxed text-ivory-200/55">
-                    On the next step you&apos;ll get a UPI QR code / UPI ID and a WhatsApp button to send
-                    your order and payment screenshot.
+                    {whatsappHasUpi
+                      ? "On the next step you'll get a UPI QR code / UPI ID and a WhatsApp button to send your order and payment screenshot."
+                      : "On the next step you'll get a WhatsApp button with your order details — we'll share our UPI ID / QR code in chat and confirm your order once you send the payment screenshot."}
                   </p>
                 )}
 

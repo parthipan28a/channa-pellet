@@ -98,6 +98,7 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
   const cancelled = order.orderStatus === "Cancelled";
   const paid = order.paymentStatus === "completed";
   const pendingPayment = isPrepaid && !paid && !cancelled;
+  const waConfig = isWhatsapp ? getWhatsappPayConfig() : null;
 
   const heading = cancelled
     ? "Order Cancelled"
@@ -116,7 +117,9 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
         ? "Your order was cancelled. If you have already paid, our team will refund the amount to your UPI account."
         : "This order was cancelled and no payment was collected. You can place a new order anytime."
     : pendingPayment && isWhatsapp
-      ? `Your order is reserved. Pay ${formatCurrency(order.total)} via UPI, then send the payment screenshot on WhatsApp — we confirm your order as soon as the payment is received.`
+      ? waConfig?.upiId
+        ? `Your order is reserved. Pay ${formatCurrency(order.total)} via UPI, then send the payment screenshot on WhatsApp — we confirm your order as soon as the payment is received.`
+        : `Your order is reserved. Open WhatsApp to get our UPI ID / QR code, pay ${formatCurrency(order.total)} via UPI, then send the payment screenshot — we confirm your order as soon as the payment is received.`
       : pendingPayment
         ? "We haven't received your payment confirmation yet. If you completed the payment, this page will update automatically in a few seconds."
         : isPrepaid
@@ -131,10 +134,11 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
       ? { ring: "border-amber-200 bg-amber-50 text-amber-700 ring-amber-100/70", glow: "bg-amber-300/40", chip: "bg-amber-500" }
       : { ring: "border-emerald-200 bg-emerald-50 text-emerald-700 ring-emerald-100/70", glow: "bg-emerald-300/35", chip: "bg-emerald-500" };
 
-  // UPI payment panel for reserved, unpaid WhatsApp Pay orders.
+  // Payment panel for reserved, unpaid WhatsApp Pay orders. When a UPI ID is
+  // configured it shows the UPI ID / deep link / QR code; otherwise the
+  // customer gets the order on WhatsApp and receives the UPI details in chat.
   let whatsappPanel: React.ReactNode = null;
   if (isWhatsapp && pendingPayment) {
-    const waConfig = getWhatsappPayConfig();
     if (!waConfig) {
       whatsappPanel = (
         <div className="rounded-[24px] border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
@@ -149,20 +153,24 @@ export default async function OrderSuccessPage({ params, searchParams }: Success
       const amount = Number(order.total) || 0;
       const orderNumber = String(order.orderNumber);
       const customerName = order.customer?.name || "Customer";
-      const upiUrl = buildUpiPaymentUrl({
-        upiId: waConfig.upiId,
-        payeeName: waConfig.payeeName,
-        amount,
-        orderNumber,
-      });
-      const qrDataUrl = await QRCode.toDataURL(upiUrl, {
-        width: 360,
-        margin: 1,
-        errorCorrectionLevel: "M",
-      }).catch((err) => {
-        console.error("[whatsapp-pay] QR generation failed:", err);
-        return null;
-      });
+      const upiUrl = waConfig.upiId
+        ? buildUpiPaymentUrl({
+            upiId: waConfig.upiId,
+            payeeName: waConfig.payeeName,
+            amount,
+            orderNumber,
+          })
+        : null;
+      const qrDataUrl = upiUrl
+        ? await QRCode.toDataURL(upiUrl, {
+            width: 360,
+            margin: 1,
+            errorCorrectionLevel: "M",
+          }).catch((err) => {
+            console.error("[whatsapp-pay] QR generation failed:", err);
+            return null;
+          })
+        : null;
       const paymentLink = `${STORE.siteUrl}/checkout/success/${encodeURIComponent(
         String(order._id)
       )}${token ? `?token=${encodeURIComponent(token)}` : ""}`;

@@ -17,8 +17,9 @@
  *   MOCK_URL (default http://127.0.0.1:4010)
  *   SMOKE_ADMIN_EMAIL / SMOKE_ADMIN_PASSWORD (defaults match .env.example dev admin)
  *   SMOKE_SKIP_ONLINE=1 to skip the online payment section
- *   WHATSAPP_PAY_NUMBER + WHATSAPP_PAY_UPI_ID on the app enable the optional
- *   WhatsApp Pay (UPI) section; it is skipped when the app reports it disabled.
+ *   WHATSAPP_PAY_NUMBER on the app enables the optional WhatsApp Pay (UPI)
+ *   section (WHATSAPP_PAY_UPI_ID is optional; without it the payment page runs
+ *   in WhatsApp chat mode). It is skipped when the app reports it disabled.
  *
  * Note: the test uses the dev in-memory store and expects the seeded product
  * to have stock; restart the dev server to reset state between runs.
@@ -659,7 +660,7 @@ async function main() {
     console.log("\nSkipping WhatsApp Pay section (not configured on the app)");
   } else {
     step("WhatsApp Pay (UPI): reserve → mark paid → confirm → refund flag");
-    const waUpiId = String(config.body.whatsapp.upiId);
+    const waUpiId = config.body.whatsapp.upiId ? String(config.body.whatsapp.upiId) : null;
     const stockBeforeWa = Number((await request("GET", "/api/products")).body.products.find((p) => p.slug === "channa-pellet").stock);
 
     const wa1 = await request("POST", "/api/payments/whatsapp/order", {
@@ -669,7 +670,11 @@ async function main() {
     eq(wa1.status, 201, "WhatsApp Pay order creation returns 201");
     ok(typeof wa1.body.token === "string" && wa1.body.token.length >= 32, "WhatsApp Pay returns a one-time token");
     eq(wa1.body.order.total, 359, "WhatsApp Pay order total is ₹359 (server priced)");
-    eq(wa1.body.payment.upiId, waUpiId, "WhatsApp Pay returns the store UPI ID");
+    eq(
+      wa1.body.payment.upiId ?? null,
+      waUpiId,
+      waUpiId ? "WhatsApp Pay returns the store UPI ID" : "WhatsApp Pay reports chat-only mode (no UPI ID configured)"
+    );
 
     const waOrder1 = (await request("GET", `/api/orders/${wa1.body.order._id}`, { cookie: userCookie })).body.order;
     eq(waOrder1.paymentMethod, "whatsapp", "order stores paymentMethod whatsapp");
@@ -681,9 +686,15 @@ async function main() {
 
     const waPayPage = await request("GET", `/checkout/success/${wa1.body.order._id}?token=${wa1.body.token}`);
     eq(waPayPage.status, 200, "payment page loads with the one-time token");
-    ok(waPayPage.text.includes(waUpiId), "payment page shows the store UPI ID");
     ok(waPayPage.text.includes("wa.me/"), "payment page includes WhatsApp buttons");
-    ok(waPayPage.text.includes("upi://pay?"), "payment page includes a UPI deep link");
+    if (waUpiId) {
+      ok(waPayPage.text.includes(waUpiId), "payment page shows the store UPI ID");
+      ok(waPayPage.text.includes("upi://pay?"), "payment page includes a UPI deep link");
+    } else {
+      ok(waPayPage.text.includes("Send Order on WhatsApp"), "chat-mode payment page prompts the customer to send the order on WhatsApp");
+      ok(waPayPage.text.includes("Complete payment on WhatsApp"), "chat-mode payment page explains payment happens on WhatsApp");
+      ok(!waPayPage.text.includes("upi://pay?"), "chat-mode payment page omits the UPI deep link when no UPI ID is configured");
+    }
     eq((await request("GET", `/checkout/success/${wa1.body.order._id}?token=wrong-token`)).status, 200, "wrong token does not expose the order");
     ok(
       !(await request("GET", `/checkout/success/${wa1.body.order._id}?token=wrong-token`)).text.includes(wa1.body.order.orderNumber),

@@ -1,10 +1,12 @@
 /**
  * WhatsApp Pay (UPI) helpers.
  *
- * Flow: the store reserves the order, the customer pays the store's UPI ID
- * directly (UPI deep link / QR code) and sends the payment screenshot to the
- * store's WhatsApp. The store owner verifies the credit and marks the order
- * as paid in the admin panel.
+ * Flow: the store reserves the order and the customer pays via UPI, then sends
+ * the payment screenshot to the store's WhatsApp. When WHATSAPP_PAY_UPI_ID is
+ * configured the payment page shows the UPI ID, deep link and QR code. Without
+ * it, the customer opens WhatsApp with the order details and the store shares
+ * its UPI ID / QR code in the chat. The store owner verifies the credit and
+ * marks the order as paid in the admin panel.
  *
  * This module is safe to import from both server and client code — it does
  * not touch the database or any server-only APIs.
@@ -13,8 +15,8 @@
 export interface WhatsappPayConfig {
   /** Store WhatsApp number in international format without "+", e.g. 919876543210. */
   number: string;
-  /** UPI ID that receives customer payments, e.g. yourname@ybl. */
-  upiId: string;
+  /** UPI ID that receives customer payments, e.g. yourname@ybl. Null when not configured. */
+  upiId: string | null;
   /** Payee name shown in the customer's UPI app. */
   payeeName: string;
 }
@@ -54,19 +56,20 @@ export function isValidUpiId(input: string): boolean {
 }
 
 /**
- * Reads the runtime environment. Returns null unless BOTH a valid WhatsApp
- * number and a valid UPI ID are configured, so the storefront never shows a
- * half-configured payment option.
+ * Reads the runtime environment. A valid WhatsApp number is enough to enable
+ * WhatsApp Pay: when no valid UPI ID is configured, the payment page switches
+ * to chat mode and the store shares its UPI ID / QR code on WhatsApp.
  */
 export function getWhatsappPayConfig(): WhatsappPayConfig | null {
   const number = normalizeWhatsappNumber(process.env.WHATSAPP_PAY_NUMBER || "");
-  const upiId = normalizeUpiId(process.env.WHATSAPP_PAY_UPI_ID || "");
+  const rawUpiId = normalizeUpiId(process.env.WHATSAPP_PAY_UPI_ID || "");
+  const upiId = rawUpiId && isValidUpiId(rawUpiId) ? rawUpiId : null;
   const payeeName =
     String(process.env.WHATSAPP_PAY_PAYEE_NAME || DEFAULT_PAYEE_NAME)
       .trim()
       .slice(0, 60) || DEFAULT_PAYEE_NAME;
 
-  if (!number || !isValidUpiId(upiId)) return null;
+  if (!number) return null;
   return { number, upiId, payeeName };
 }
 
@@ -105,7 +108,7 @@ export interface WhatsappOrderMessageInput {
   items: Array<{ name: string; quantity: number }>;
   total: number;
   currency?: string;
-  upiId: string;
+  upiId?: string | null;
   paymentLink?: string | null;
 }
 
@@ -125,8 +128,16 @@ export function buildOrderWhatsappMessage(input: WhatsappOrderMessageInput): str
     `Items: ${items}`,
     `Total: ${currency}${input.total}`,
     ``,
-    `I will pay ${currency}${input.total} via UPI to ${input.upiId} and share the payment screenshot here.`,
   ];
+  if (input.upiId) {
+    lines.push(
+      `I will pay ${currency}${input.total} via UPI to ${input.upiId} and share the payment screenshot here.`
+    );
+  } else {
+    lines.push(
+      `Please share the UPI ID / QR code so I can pay ${currency}${input.total}. I will share the payment screenshot here.`
+    );
+  }
   if (input.paymentLink) {
     lines.push(`Payment page: ${input.paymentLink}`);
   }
